@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "foramcalcipy"
+version = "1.0.0"
+description = "Scientific Python toolkit for estimating planktonic foraminifera calcification depth from d18O and oceanographic data."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Andre L. Belem", email = "andrebelem@id.uff.br" },
+  { name = "Igor M. Venancio", email = "ivenancio@id.uff.br" }
+]
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "xarray>=2023.1.0",
+  "matplotlib>=3.7",
+  "netCDF4>=1.6",
+  "openpyxl>=3.1",
+  "scipy>=1.10"
+]
+
+[project.urls]
+"Andre L. Belem" = "https://observatoriooceanografico.org/people/andre-belem/"
+"F.R.I.D.A.Y." = "https://github.com/FRIDAY-o2"
+
+[project.scripts]
+foramcalcipy-data = "foramcalcipy.datasets:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0"
+]
+app = [
+  "streamlit>=1.48"
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/foramcalcipy"]

@@ -1,0 +1,159 @@
+{
+  "provenance": {
+    "package_version": "0.2.1",
+    "git_commit": "5dd0999",
+    "git_tag": "v0.2.1",
+    "runtime_dataset": "data/runtime/dataset_hybrid_giss_woa23_d18o_vpdb_decav.nc",
+    "status": "PRE-AUDIT SCIENTIFIC BASELINE. These values document what v0.2.1 returns. They are NOT validated ACD values: known defects (constant-temperature tails, depth-unordered interpolation) affect them. Do not 'fix' these numbers to make a test pass; supersede them only through an explicit, reviewed baseline update.",
+    "crossings_source": "the manuscript audit table global_deep_acd_audit.csv (column crossing_depths_m), reproduced independently here with a depth-ordered reference finder.",
+    "acd_source": "same file, column acd (and global_deep_acd_equation_comparison.csv, MD99-2203 reproduced with the library on 2026-10-21).",
+    "m35003_4_input_records": "M35003-4 is carried as THREE distinct source records (A: -2.17, B: -2.15, C: -2.1293). They are not interchangeable and none is selected as 'the' input; all fall in grid cell (12.5, -61.5) but give different v0.2.1 results and different crossings. Resolution belongs to the manuscript authors."
+  },
+  "cases": [
+    {
+      "sample_id": "M35003-4",
+      "latitude": 12.09,
+      "longitude": -61.243,
+      "d18o_c": -2.17,
+      "d18o_c_source": "Source record A: manuscript audit table global_deep_acd_audit.csv (column d18Oc_observed, sample M35003-4_Globigerinoides ruber pink_top; Mulitza et al. 1999 via the Mulitza 2022 compilation), lat 12.09, lon -61.243. Reproduces the audit's ACD values.",
+      "used_cell": [
+        12.5,
+        -61.5
+      ],
+      "equations": {
+        "Farmer2007_G_ruber_p": {
+          "v0_2_1_acd": 1077.3,
+          "crossings": [
+            24.8,
+            536.8,
+            1077.3
+          ],
+          "v0_2_1_acd_is_a_crossing": true
+        },
+        "Malevich2019_G_ruber": {
+          "v0_2_1_acd": 348.8,
+          "crossings": [
+            37.6,
+            388.3
+          ],
+          "v0_2_1_acd_is_a_crossing": false
+        }
+      },
+      "source_record": "A"
+    },
+    {
+      "sample_id": "MD99-2203",
+      "latitude": 34.97,
+      "longitude": -75.2,
+      "d18o_c": -1.42,
+      "d18o_c_source": "Mathien-Blard and Bassinot (2009), G. ruber white; manuscript data/raw_Malevich2019_coretops.csv",
+      "used_cell": [
+        34.5,
+        -75.5
+      ],
+      "equations": {
+        "Malevich2019_G_ruber": {
+          "v0_2_1_acd": 828.2,
+          "crossings": [
+            64.7,
+            828.2
+          ],
+          "v0_2_1_acd_is_a_crossing": true
+        },
+        "Mulitza2003_G_ruber_w": {
+          "v0_2_1_acd": 786.9,
+          "crossings": [
+            77.3,
+            786.9
+          ],
+          "v0_2_1_acd_is_a_crossing": true
+        },
+        "Farmer2007_G_ruber_w": {
+          "v0_2_1_acd": 16.1,
+          "crossings": [
+            16.1
+          ],
+          "v0_2_1_acd_is_a_crossing": true
+        }
+      }
+    },
+    {
+      "sample_id": "M35003-4[d18o_c=-2.1500]",
+      "source_record": "B",
+      "latitude": 12.09,
+      "longitude": -61.2433,
+      "d18o_c": -2.15,
+      "d18o_c_source": "Source record B: manuscript data/raw_Malevich2019_coretops.csv, core M35003-4, reference Waelbroeck et al (2005), G. ruber pink, d18oc = -2.15 (lat 12.09, lon -61.2433).",
+      "used_cell": [
+        12.5,
+        -61.5
+      ],
+      "equations": {
+        "Farmer2007_G_ruber_p": {
+          "v0_2_1_acd": 1788.6,
+          "crossings": [
+            27.2,
+            513.0,
+            1165.5
+          ],
+          "v0_2_1_acd_is_a_crossing": false
+        },
+        "Malevich2019_G_ruber": {
+          "v0_2_1_acd": 291.0,
+          "crossings": [
+            40.0,
+            375.0
+          ],
+          "v0_2_1_acd_is_a_crossing": false
+        }
+      }
+    },
+    {
+      "sample_id": "M35003-4[d18o_c=-2.1293]",
+      "source_record": "C",
+      "latitude": 12.09,
+      "longitude": -61.2433,
+      "d18o_c": -2.1293333333333337,
+      "d18o_c_source": "Source record C: manuscript data/raw_Malevich2019_coretops.csv, core M35003-4, same reference/row family as B, d18oc = -2.1293333333333337 (second row for the same core; origin of the non-round value not established).",
+      "used_cell": [
+        12.5,
+        -61.5
+      ],
+      "equations": {
+        "Farmer2007_G_ruber_p": {
+          "v0_2_1_acd": 1493.5,
+          "crossings": [
+            29.7,
+            490.0,
+            1493.5,
+            1508.3
+          ],
+          "v0_2_1_acd_is_a_crossing": true
+        },
+        "Malevich2019_G_ruber": {
+          "v0_2_1_acd": 231.3,
+          "crossings": [
+            42.5,
+            361.3
+          ],
+          "v0_2_1_acd_is_a_crossing": false
+        }
+      }
+    }
+  ],
+  "dataset_fingerprint": {
+    "grenada_cell": {
+      "lat": 12.5,
+      "lon": -61.5,
+      "repeated_t_an_value": 25.14492,
+      "first_repeated_depth_m": 75,
+      "last_repeated_depth_m": 3000,
+      "n_repeated_levels": 23
+    },
+    "n_wet_columns": 41336,
+    "n_columns_with_ge5_trailing_identical_t_an": 3743,
+    "n_columns_t_and_d18o_mask_mismatch": 0,
+    "n_columns_with_ge6_identical_consecutive_levels_exact": 2645,
+    "n_columns_with_ge5_equal_consecutive_pairs_after_rounding_to_3_decimals_anywhere_in_column": 2646
+  }
+}

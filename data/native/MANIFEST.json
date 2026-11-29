@@ -1,0 +1,56 @@
+{
+  "products": {
+    "woa23_decav_t_an_0.25deg_giss_levels.nc": {
+      "product_id": "WOA23 decav annual t_an 0.25deg (GISS levels)",
+      "variable": "t_an",
+      "levels_m": [
+        0.0,
+        10.0,
+        20.0,
+        30.0,
+        50.0,
+        75.0,
+        100.0,
+        125.0,
+        150.0,
+        200.0,
+        250.0,
+        300.0,
+        400.0,
+        500.0,
+        600.0,
+        700.0,
+        800.0,
+        900.0,
+        1000.0,
+        1100.0,
+        1200.0,
+        1300.0,
+        1400.0,
+        1500.0,
+        1750.0,
+        2000.0,
+        2500.0,
+        3000.0,
+        3500.0,
+        4000.0,
+        4500.0,
+        5000.0,
+        5500.0
+      ],
+      "n_levels": 33,
+      "grid": {
+        "nlat": 720,
+        "nlon": 1440
+      },
+      "bytes": 45442876,
+      "sha256": "30f88bbdef16b6912a4138bdca044593eb3e676d5cbcca3c0e3488a2219eaa5a",
+      "source_file": "woa23_decav_t00_04.nc",
+      "source_sha256": "d5837eadc87f4e12c6d169720460a3008ddd4ff2426f653d425d9f50074a495d",
+      "levels_source_file": "calculated_d18O_v1_1.nc",
+      "values_identical_to_source": true,
+      "script": "scripts/prepare_woa23_native.py v1",
+      "created_utc": "2026-10-22T00:24:01+00:00"
+    }
+  }
+}

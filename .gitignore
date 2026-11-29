@@ -1,0 +1,78 @@
+# =============================================================================
+# ForamCalcipy - Git ignore rules
+# =============================================================================
+
+# --- Python virtual environments ------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# --- Python bytecode / caches ---------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Python build / packaging artifacts -----------------------------------------
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# --- Test / coverage caches -----------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Static analysis / formatter caches -----------------------------------------
+.mypy_cache/
+.ruff_cache/
+.pyright/
+
+# --- Jupyter --------------------------------------------------------------------
+.ipynb_checkpoints/
+
+# --- IDE / editor ---------------------------------------------------------------
+.vscode/
+.idea/
+*.code-workspace
+
+# --- Operating system artifacts -------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Local environment / secrets ------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Temporary / backup files ---------------------------------------------------
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+~$*
+
+# --- Raw scientific data --------------------------------------------------------
+# Keep only documentation/placeholders in Git.
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README_raw.md
+
+# --- Runtime/generated scientific datasets --------------------------------------
+# Runtime NetCDF files may be large and machine-specific.
+data/runtime/*
+!data/runtime/.gitkeep
+
+# --- Local logs / generated outputs ---------------------------------------------
+*.log
+logs/
+
+# --- Native-grid environmental products (large binaries are not versioned) ---------
+data/native/*.nc
+

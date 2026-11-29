@@ -1,0 +1,25 @@
+﻿ID,Latitude,Longitude,Spp,d18o_c (VPDB),Calcipy,Calcipy_kwargs,Calcification Depth [m],Calcipy MSGs,has_extrapolation_warning,has_coastal_warning,has_interpolation_error,has_insufficient_data
+M35018-1 [Steph et al. 2009],17.575,-65.37,G. crassaformis,1.86,Shackleton1974,,622.3,Nearest profile at ~8.7 nm away; Caution: GISS cell with Depth Min: 0.3 & Max: 4990.0 m (Near coast),False,True,False,False
+M35018-1 [Steph et al. 2009] C,17.575,-65.37,G. crassaformis,1.86,Shackleton1974,{d18o_corr=-0.2},622.3,Nearest profile at ~8.7 nm away; Caution: GISS cell with Depth Min: 0.3 & Max: 4990.0 m (Near coast),False,True,False,False
+M35018-1 [Steph et al. 2009] B,17.575,-65.37,G. crassaformis,1.86,KimONeil1997,,718.6,Nearest profile at ~8.7 nm away; Caution: GISS cell with Depth Min: 0.3 & Max: 4990.0 m (Near coast),False,True,False,False
+SO164-48-2 [Steph et al. 2009],15.9503,-60.9167,G. menardii,-0.55,Shackleton1974,,135.7,Nearest profile at ~36.2 nm away; Caution: GISS cell with Depth Min: 73.7 & Max: 5184.0 m (Near coast),False,True,False,False
+SO164-48-2 [Steph et al. 2009] C,15.9503,-60.9167,G. menardii,-0.55,Shackleton1974,{d18o_corr=-0.2},135.7,Nearest profile at ~36.2 nm away; Caution: GISS cell with Depth Min: 73.7 & Max: 5184.0 m (Near coast),False,True,False,False
+SO164-18-1 [Steph et al. 2009],21.2268,-74.35,G. ruber p,-1.42,Shackleton1974,,31.1,Nearest profile at ~18.4 nm away; Caution: GISS cell with Depth Min: 14.7 & Max: 2917.6 m (Near coast),False,True,False,False
+SO164-18-1 [Steph et al. 2009] C,21.2268,-74.35,G. ruber p,-1.42,Shackleton1974,{d18o_corr=-0.2},31.1,Nearest profile at ~18.4 nm away; Caution: GISS cell with Depth Min: 14.7 & Max: 2917.6 m (Near coast),False,True,False,False
+SO164-18-1 [Steph et al. 2009] B,21.2268,-74.35,G. ruber p,-1.42,Mulitza2003_G_ruber,,116.8,Nearest profile at ~18.4 nm away; Caution: GISS cell with Depth Min: 14.7 & Max: 2917.6 m (Near coast),False,True,False,False
+GeoB1116-1 [Steph et al. 2009],-3.6233,-13.1867,G. ruber w,-1.56,Shackleton1974,,,"Nearest profile at ~20.2 nm away; ⚠️ Extrapolation occurred! Input d18Oc -1.560 outside range [-1.487, 3.525]",True,False,False,False
+GeoB1116-1 [Steph et al. 2009] C,-3.6233,-13.1867,G. ruber w,-1.56,Shackleton1974,{d18o_corr=-0.2},,"Nearest profile at ~20.2 nm away; ⚠️ Extrapolation occurred! Input d18Oc -1.560 outside range [-1.487, 3.525]",True,False,False,False
+GeoB1116-1 [Steph et al. 2009] B,-3.6233,-13.1867,G. ruber w,-1.56,Mulitza2003_G_ruber,,41.5,Nearest profile at ~20.2 nm away,False,False,False,False
+SO164-25-3 [Steph et al. 2009],14.6875,-59.7413,G. sacculifer,-1.48,Shackleton1974,,64.9,Nearest profile at ~18.0 nm away,False,False,False,False
+SO164-25-3 [Steph et al. 2009] C,14.6875,-59.7413,G. sacculifer,-1.48,Shackleton1974,{d18o_corr=-0.2},64.9,Nearest profile at ~18.0 nm away,False,False,False,False
+SO164-25-3 [Steph et al. 2009] B,14.6875,-59.7413,G. sacculifer,-1.48,Mulitza2003_G_ruber,,117.8,Nearest profile at ~18.0 nm away,False,False,False,False
+GeoB1113-7 [Steph et al. 2009],-5.745,-11.035,G. scitula,1.45,Shackleton1974,,219.3,Nearest profile at ~31.4 nm away,False,False,False,False
+GeoB1113-7 [Steph et al. 2009] C,-5.745,-11.035,G. scitula,1.45,Shackleton1974,{d18o_corr=-0.2},219.3,Nearest profile at ~31.4 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009],8.5717,-40.4367,G. truncatulinoides,1.3,Shackleton1974,,168.9,Nearest profile at ~5.7 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009] C,8.5717,-40.4367,G. truncatulinoides,1.3,Shackleton1974,{d18o_corr=-0.2},168.9,Nearest profile at ~5.7 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009] B,8.5717,-40.4367,G. truncatulinoides,1.3,KimONeil1997,,216.9,Nearest profile at ~5.7 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009],8.5717,-40.4367,G. tumida,1.06,Shackleton1974,,144.1,Nearest profile at ~5.7 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009] C,8.5717,-40.4367,G. tumida,1.06,Shackleton1974,{d18o_corr=-0.2},144.1,Nearest profile at ~5.7 nm away,False,False,False,False
+GeoB4304-1 [Steph et al. 2009] B,8.5717,-40.4367,G. tumida,1.06,KimONeil1997,,170.0,Nearest profile at ~5.7 nm away,False,False,False,False
+M35012-6 [Steph et al. 2009],18.305,-63.6267,N. dutertrei,-0.46,Shackleton1974,,140.1,Nearest profile at ~13.7 nm away; Caution: GISS cell with Depth Min: 0.2 & Max: 6222.8 m (Near coast),False,True,False,False
+M35012-6 [Steph et al. 2009] C,18.305,-63.6267,N. dutertrei,-0.46,Shackleton1974,{d18o_corr=-0.2},140.1,Nearest profile at ~13.7 nm away; Caution: GISS cell with Depth Min: 0.2 & Max: 6222.8 m (Near coast),False,True,False,False
