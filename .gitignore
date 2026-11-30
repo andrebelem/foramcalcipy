@@ -76,3 +76,6 @@ logs/
 # --- Native-grid environmental products (large binaries are not versioned) ---------
 data/native/*.nc
 
+
+# --- Tutorial notebook outputs ---------------------------------------------------
+tutorial_outputs/

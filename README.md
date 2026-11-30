@@ -215,6 +215,7 @@ Start with:
 - [Batch Input](docs/batch_format.md)
 - [Diagnostics](docs/diagnostics.md)
 - [Environmental data](docs/environment_data.md)
+- [Tutorial notebooks](notebooks/README.md)
 
 The same documentation is also accessible from the **Documentation** tab
 of the Streamlit application.
