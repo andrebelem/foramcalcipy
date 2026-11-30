@@ -1,10 +1,7 @@
 <p align="center">
   <img src="app/assets/ForamCalcipy_logo.png"
        alt="ForamCalcipy"
-       width="240">
-</p>
-
-<p align="center">
+       width="240"><br>
   <sub>ForamCalcipy logo created by Andre L. Belem with the assistance of OpenAI image generation tools.</sub>
 </p>
 
@@ -250,12 +247,10 @@ The current validation suite covers:
 **ForamCalcipy** was conceived by:
 
 - [Andre L. Belem](https://observatoriooceanografico.org/people/andre-belem/)
-- Igor M. Venancio
+- [Igor M. Venancio](https://geoquimica-uff.com.br/detalhes-do-docente/?idd=10057)
 
 Software architecture, implementation, frontend development, and current
-documentation were developed primarily by:
-
-- [Andre L. Belem](https://observatoriooceanografico.org/people/andre-belem/)
+documentation were developed primarily by [Andre L. Belem](https://observatoriooceanografico.org/people/andre-belem/)
 
 Development support, including software and interface development and
 documentation, was provided by
