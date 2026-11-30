@@ -10,8 +10,8 @@ history and are **not** part of the `pip` package.
 | `ETOPO_2022_v1_60s_N90W180_bed.nc` | NOAA ETOPO 2022, 60 arc-second bedrock elevation, original, unmodified | 491.3 MB | `d92483407c6a8f87be6fc8a47e4809332357e2d40c90a49de2e91c39cce08c54` |
 
 **Disk space: about 545 MB** (0.55 GB). Source of truth: `src/foramcalcipy/catalog/environmental_data_manifest.json`.
-The legacy hybrid dataset of v0.2.1 (`dataset_hybrid_giss_woa23_d18o_vpdb_decav.nc`, 26.7 MB) is needed only for
-`environment="hybrid_v0.2.1"` and is **not** distributed with v1.0.0 (it is not a release asset and `foramcalcipy-data`
+A hybrid dataset (`dataset_hybrid_giss_woa23_d18o_vpdb_decav.nc`, 26.7 MB) is needed only for
+`environment="hybrid_v0.2.1"` and is **not** distributed (it is not a release asset and `foramcalcipy-data`
 does not install it); load a copy you already have with `fc.load_runtime_dataset(path)`.
 
 ## Install

@@ -76,7 +76,7 @@ print(validation.n_rows, "rows,", len(validation.row_issues), "row-level issue(s
 
 ```python
 result_df = fc.estimate_batch(df, None)   # default: native environment + depth-ordered inversion
-# v0.2.1 reproduction: fc.estimate_batch(df, fc.load_runtime_dataset(),
+# historical hybrid configuration: fc.estimate_batch(df, fc.load_runtime_dataset(),
 #                          environment="hybrid_v0.2.1", inversion_method="legacy")
 fc.write_output_excel(result_df, "my_results.xlsx")
 ```

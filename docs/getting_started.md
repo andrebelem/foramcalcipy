@@ -64,8 +64,8 @@ depth-ordered inversion by default; pass `None` where a dataset is expected.
 
 ## Loading the (historical) runtime dataset
 
-Only needed to reproduce v0.2.1 (`environment="hybrid_v0.2.1"`,
-`inversion_method="legacy"`), and only if you have the legacy hybrid NetCDF, which is not distributed with v1.0.0:
+Only needed for the historical hybrid configuration (`environment="hybrid_v0.2.1"`,
+`inversion_method="legacy"`), and only if you have a hybrid NetCDF, which is not distributed:
 
 ```python
 dataset = fc.load_runtime_dataset()

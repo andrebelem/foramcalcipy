@@ -7,9 +7,9 @@ those profiles come from is an **execution-level choice**
 
 | `environment` | Source | Use |
 |---|---|---|
-| `"native_woa23_giss"` | GISS d18O (1°) + WOA23 temperature (0.25°), each on its own grid; ETOPO 2022 diagnostics | **default since v0.3.0** (what `None` means) |
-| `"hybrid_v0.2.1"` | the packaged v0.2.1 hybrid NetCDF, unchanged | exact historical reproduction (pair it with `inversion_method="legacy"`) |
-| `None` (default) | resolves to `"native_woa23_giss"`. A hybrid `xr.Dataset` passed with `environment=None` raises `ValueError` (it is never silently ignored or silently used) | v0.3.0 default |
+| `"native_woa23_giss"` | GISS d18O (1°) + WOA23 temperature (0.25°), each on its own grid; ETOPO 2022 diagnostics | **default** (what `None` means) |
+| `"hybrid_v0.2.1"` | a hybrid NetCDF (not distributed) | historical reproduction (pair it with `inversion_method="legacy"`) |
+| `None` (default) | resolves to `"native_woa23_giss"`. A hybrid `xr.Dataset` passed with `environment=None` raises `ValueError` (it is never silently ignored or silently used) | default |
 | an `EnvironmentSource` object | any source implementing `profile(lat, lon)` | tests / custom data |
 
 The depth inversion never sees the environmental grids: it receives a profile
@@ -25,7 +25,7 @@ res.environmental_profile.temperature_source          # SourceRecord (box, resol
 res.to_record()["environment_status"]                 # data availability, see below
 ```
 
-Exact v0.2.1 reproduction:
+Historical hybrid configuration (requires a hybrid NetCDF, which is not distributed):
 
 ```python
 ds = fc.load_runtime_dataset()                       # the legacy hybrid NetCDF
@@ -40,7 +40,7 @@ fc.estimate_calcification_depth(ds, lat, lon, d18o_c, eq,
   `data/raw/`). The GISS grid, depth levels and valid-data mask are used as
   they are (`missing_value = -1e30` is the mask). The VSMOW → VPDB offset of
   **−0.27 ‰** (`foramcalcipy.VSMOW_TO_VPDB_OFFSET`, the value used to build the
-  v0.2.1 runtime dataset) is applied **explicitly and exactly once**, in
+  hybrid runtime dataset) is applied **explicitly and exactly once**, in
   float32, when the file is loaded; a variable whose `units` are not VSMOW is
   refused instead of being converted. The legacy hybrid NetCDF is **not opened**
   and `environment="native_woa23_giss"` accepts `dataset=None`. Checked: the
@@ -161,8 +161,7 @@ and the bathymetry columns of the next section): `environment_source`, `environm
 `n_levels_below_box_bathymetry`.
 
 **Legacy fields.** `used_latitude`, `used_longitude`, `distance_nm` keep their
-names. For the hybrid source they mean exactly what they meant in v0.2.1 (the
-nearest valid cell). For the native source they refer to the **GISS (d18O)
+names. For the hybrid source they refer to the nearest valid cell. For the native source they refer to the **GISS (d18O)
 box**, the reference grid; the temperature box is in `temperature_source_*`.
 
 ## `environment_status` is data availability
@@ -218,8 +217,7 @@ These are documented, not resolved; none blocks the development branch.
    coverage (97% of GISS cell centres in the full-grid run, mostly open ocean), the
    lowest latitude index and then the lowest longitude index, i.e. the south-west
    box, is selected and reported as `deterministic_tiebreak`. This is a reproducible
-   convention with **no physical preference**; it replaced the earlier north-east
-   convention, which was equally arbitrary.
+   convention with **no physical preference**.
 2. **Sensitivity of cell-boundary selections.** Which tied box is used can change usable
    levels, profile shape, solution status and the ACD (synthetic-observation study: usable
    levels differ by 5 or more among candidates in about 11% of cases, solution status
@@ -237,9 +235,7 @@ These are documented, not resolved; none blocks the development branch.
    ETOPO bed elevation does not establish open ocean under ice (polar flag only).
 5. **M35003-4 isotopic input provenance** (records A, B, C with different d18O_c) is
    unresolved; the native ACD depends on the choice (20.7-35.7 m).
-6. **Pending decisions:** the Python API default (`environment=None` still means the hybrid
-   source; the frontend already defaults to native when all inputs are installed) and the
-   distribution of the prepared WOA23 product (release asset or archive DOI).
+6. **Pending decision:** the distribution of the prepared WOA23 product beyond the GitHub release asset (for example an archive DOI).
 
 ## Future temperature products (not implemented)
 

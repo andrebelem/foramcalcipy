@@ -69,7 +69,7 @@ Then download and verify the environmental data used by the default (native) env
 foramcalcipy-data install
 ```
 
-To reproduce v0.2.1 results use `environment="hybrid_v0.2.1", inversion_method="legacy"` explicitly; this requires the legacy hybrid NetCDF, which is not distributed with v1.0.0 (see [INSTALL.md](INSTALL.md)).
+The optional historical hybrid source (`environment="hybrid_v0.2.1", inversion_method="legacy"`) must be requested explicitly and requires a hybrid NetCDF that is not distributed with ForamCalcipy (see [INSTALL.md](INSTALL.md)).
 
 See **[INSTALL.md](INSTALL.md)** for complete installation instructions for
 Windows, Linux, and macOS.
@@ -256,6 +256,26 @@ Development support, including software and interface development and
 documentation, was provided by
 [F.R.I.D.A.Y.](https://observatoriooceanografico.org/people/friday-bot/)
 ([GitHub profile](https://github.com/FRIDAY-o2)).
+
+---
+
+## History
+
+ForamCalcipy was developed throughout 2026. It evolved from an implementation
+that relied on a single combined environmental dataset. The identifier
+`hybrid_v0.2.1` refers to that historical configuration; it is preserved in the
+API so that earlier calculations can be reproduced, but the hybrid dataset
+itself is not distributed with the release.
+
+Version 1.0.0 is the first public release. By default it reads three separate
+datasets: seawater δ¹⁸O, ocean temperature and bathymetry.
+
+---
+
+## Contributing
+
+Suggestions, corrections and improvements are very welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to get in touch.
 
 ---
 

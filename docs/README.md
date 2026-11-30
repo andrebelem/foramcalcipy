@@ -26,7 +26,6 @@ files directly, so there is a single source of truth.
 | Environmental Data | [environment.md](environment.md) | Complete |
 | Environmental data installation & attribution | [environment_data.md](environment_data.md) | Complete |
 | Diagnostics | [diagnostics.md](diagnostics.md) | Complete |
-| Migration v0.2.1 → v0.3.0 | [migration_v0.3.0.md](migration_v0.3.0.md) | Complete |
 | About | this file, "About" below | Complete |
 
 ## Overview

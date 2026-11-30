@@ -10,7 +10,7 @@ documents the fields actually returned by
 
 ## `EnvironmentalProfile` diagnostics
 
-> The fields below describe the **hybrid v0.2.1** source (nearest valid cell). The native
+> The fields below describe the **hybrid** source (nearest valid cell). The native
 > GISS 1° + WOA23 0.25° source (containing boxes, independent per-variable provenance,
 > `environment_status`, usable-level diagnostics) is documented in
 > [environment.md](environment.md); `environment_status` is data availability, not the
@@ -47,7 +47,7 @@ grid cells — the nearest valid cell's own profile is returned unmodified.
 
 ## Depth-ordered inversion
 
-Since the `fix/environmental-data-and-acd-inversion` work the default inversion (`inversion_method="depth_ordered"`) keeps the profile in depth order and finds every depth where the predicted `d18o_c` profile equals `observed_d18o_c`, joining **adjacent valid depth levels only** (a missing level is never bridged). The v0.2.1 `interp1d` inversion is available unchanged as `inversion_method="legacy"` for reproducibility; its sorting by isotope value can return depths that are not solutions and silently hides other solutions.
+The default inversion (`inversion_method="depth_ordered"`) keeps the profile in depth order and finds every depth where the predicted `d18o_c` profile equals `observed_d18o_c`, joining **adjacent valid depth levels only** (a missing level is never bridged). The original `interp1d` inversion is available unchanged as `inversion_method="legacy"` for reproducibility; its sorting by isotope value can return depths that are not solutions and silently hides other solutions.
 
 Mathematics (per mil, depth in m, positive down): with levels `z_1 < … < z_n`, predicted `p_i` and observed `o`, `r_i = p_i − o`.
 
@@ -71,7 +71,7 @@ Mathematics (per mil, depth in m, positive down): with levels `z_1 < … < z_n`,
 
 **Execution-level options.** `inversion_method` and `depth_selection` are keyword arguments of `estimate_calcification_depth`, `compare_equations` and `estimate_batch` (and selectboxes in the Streamlit app). They are not `Calcipy_kwargs` keys, whose contract (only `d18o_corr`) is unchanged; invalid values raise `ValueError` before any row is processed. In batch output the columns `solution_status`, `n_crossings`, `crossings`, `flat_intervals`, `tangent_touch`, `boundary_touch`, `inversion_method` and `depth_selection` are appended.
 
-**Precision.** `crossings` and `estimated_depth_unrounded` keep full precision; `estimated_depth` is rounded to 1 decimal, the v0.2.1 output format.
+**Precision.** `crossings` and `estimated_depth_unrounded` keep full precision; `estimated_depth` is rounded to 1 decimal.
 
 ## Batch-mode `status`
 

@@ -317,7 +317,7 @@ def _load_dataset():
 
 def _dataset_for(environment=None):
     """Dataset argument for a library call: the cached runtime dataset only for the
-    explicit hybrid v0.2.1 source; ``None`` otherwise (the native source reads the
+    explicit hybrid source; ``None`` otherwise (the native source reads the
     original GISS, WOA23 and ETOPO products and never opens the hybrid NetCDF)."""
     return _load_dataset() if environment == fc.ENV_HYBRID else None
 
@@ -445,7 +445,7 @@ def _export_figure_bytes(fig: plt.Figure) -> "dict[str, bytes]":
 
 _ENVIRONMENT_LABELS = {
     fc.ENV_NATIVE: "Native: GISS 1deg d18O + WOA23 0.25deg temperature (default)",
-    fc.ENV_HYBRID: "Hybrid v0.2.1 dataset (historical reproduction; pair with inversion_method='legacy')",
+    fc.ENV_HYBRID: "Hybrid dataset (historical configuration; pair with inversion_method='legacy')",
 }
 
 
@@ -456,7 +456,7 @@ def _render_environment_options(key_prefix: str) -> str:
         st.caption(
             "Native: each variable is read on its own grid (GISS d18O 1deg box, WOA23 0.25deg box "
             "containing the point); no averaging, no filling, no extrapolation; a box without data "
-            "gives 'environmental data unavailable'. Hybrid: the v0.2.1 combined dataset (nearest valid "
+            "gives 'environmental data unavailable'. Hybrid: the combined dataset (nearest valid "
             "cell, gaps filled at build time). 'Environmental data status' describes data "
             "availability only, not the validity of the estimate."
         )
@@ -480,7 +480,7 @@ def _render_inversion_options(key_prefix: str) -> "tuple[str, str]":
             "Default: depth-ordered inversion, which reports every mathematical "
             "solution and leaves the depth empty when there is more than one. "
             "A mathematical solution is not, by itself, a validated calcification depth. "
-            "'legacy' reproduces v0.2.1. 'shallowest'/'deepest' are explicit, opt-in "
+            "'legacy' is the original interp1d inversion. 'shallowest'/'deepest' are explicit, opt-in "
             "choices among isolated solutions (never flat intervals)."
         )
         method = st.selectbox(

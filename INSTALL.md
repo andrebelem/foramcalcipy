@@ -289,7 +289,7 @@ python -m pytest -q
 
 The full test suite validates the scientific library, equation coverage, batch processing, and frontend/backend consistency.
 
-Tests that need the legacy v0.2.1 hybrid runtime dataset (not distributed with v1.0.0) or the legacy `calcipy` repository are skipped automatically when those files are absent. With only the three environmental products installed (`foramcalcipy-data install`), the remaining tests run; set `FORAMCALCIPY_DATA_DIR` or the per-file variables if the data are elsewhere.
+Tests that need the hybrid runtime dataset (not distributed) or the legacy `calcipy` repository are skipped automatically when those files are absent. With only the three environmental products installed (`foramcalcipy-data install`), the remaining tests run; set `FORAMCALCIPY_DATA_DIR` or the per-file variables if the data are elsewhere.
 
 ---
 
@@ -315,7 +315,7 @@ Files go to `data/raw/` and `data/native/` of a source checkout, otherwise to a 
 folder. A corrupted download is discarded, an existing file that fails verification is never overwritten without
 `--force`, and a missing product raises an error naming it and the install command (no silent fallback to the legacy
 data). Sizes, checksums, attribution and licensing notes: [docs/environment_data.md](docs/environment_data.md). The
-legacy v0.2.1 hybrid dataset (`environment="hybrid_v0.2.1"`, used with `inversion_method="legacy"` to reproduce v0.2.1) is **not** distributed with v1.0.0; if you have that NetCDF file, load it with `foramcalcipy.load_runtime_dataset(path)` (or set `FORAMCALCIPY_RUNTIME_DATASET`). Maintainers can rebuild the WOA23 product with
+hybrid dataset (`environment="hybrid_v0.2.1"`, used with `inversion_method="legacy"`) is **not** distributed; if you have that NetCDF file, load it with `foramcalcipy.load_runtime_dataset(path)` (or set `FORAMCALCIPY_RUNTIME_DATASET`). Maintainers can rebuild the WOA23 product with
 `scripts/prepare_woa23_native.py` (see `docs/environment.md`).
 
 ---
