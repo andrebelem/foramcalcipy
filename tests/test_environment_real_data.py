@@ -1,7 +1,10 @@
 """Phase C -- native-grid environmental source on the REAL data.
 
-Skipped automatically when the runtime dataset or the prepared native WOA23
-product (``scripts/prepare_woa23_native.py``) is not installed. Reference values
+Tests that use only the native products (GISS, the prepared WOA23 product and
+ETOPO) are skipped automatically when those files are not installed
+(``foramcalcipy-data install``). Tests that compare against the historical hybrid
+NetCDF (the ``dataset`` fixture) are skipped individually when it is absent.
+Reference values
 for the named cases were first obtained with an isolated exploratory prototype
 (not distributed) and are pinned here, together with the exact boxes used.
 
@@ -24,6 +27,7 @@ from foramcalcipy.environment import (
     ENV_HYBRID,
     ENV_NATIVE,
     NativeGridSource,
+    default_giss_path,
     default_temperature_product_path,
 )
 
@@ -33,13 +37,16 @@ BASELINE = REPO / "tests" / "baseline_v0_2_1" / "cases_v0_2_1.json"
 RAW_WOA = REPO / "data" / "raw" / "woa23_decav_t00_04.nc"
 
 pytestmark = pytest.mark.skipif(
-    not (fc.native_product_available() and fc.data.default_runtime_dataset_path().exists()),
-    reason="runtime dataset and/or prepared native WOA23 product not installed",
+    not fc.native_product_available(),
+    reason="native environmental products (GISS, WOA23 product, ETOPO) not installed",
 )
 
 
 @pytest.fixture(scope="module")
 def dataset():
+    """The historical hybrid NetCDF; tests that request it are skipped when it is absent."""
+    if not fc.data.default_runtime_dataset_path().exists():
+        pytest.skip("hybrid runtime dataset not installed (not distributed with v1.0.0)")
     return fc.load_runtime_dataset()
 
 
@@ -72,8 +79,11 @@ def test_product_checksum_and_manifest(native):
     assert len(entry["sha256"]) == 64 and len(entry["source_sha256"]) == 64
 
 
-def test_product_levels_are_exactly_the_giss_levels(native, dataset):
-    np.testing.assert_array_equal(native._depth, dataset["depth"].values.astype(float))
+def test_product_levels_are_exactly_the_giss_levels(native):
+    import xarray as xr
+
+    with xr.open_dataset(default_giss_path(), decode_times=False) as giss:
+        np.testing.assert_array_equal(native._depth, giss["depth"].values.astype(float))
     assert native.n_reference_levels_in_product == 33
 
 
@@ -285,8 +295,8 @@ def test_single_level_giss_column_over_an_ice_shelf_has_no_temperature(native, c
     assert r.to_record()["environment_status"] == "no_temperature"
 
 
-def test_fallback_is_opt_in_and_reports_the_distance(dataset):
-    src = NativeGridSource(dataset, nearest_wet_fallback=True)
+def test_fallback_is_opt_in_and_reports_the_distance():
+    src = NativeGridSource(nearest_wet_fallback=True)
     p = src.profile(-84.5, -153.5)
     assert p.temperature_source.fallback_used and p.temperature_source.distance_nm > 300
     src.close()
@@ -306,11 +316,11 @@ def _df():
                          "d18o_c (VPDB)": [c[2] for c in CASES], "Calcipy": [c[3] for c in CASES]})
 
 
-def test_batch_matches_scalar_with_environment_option(dataset, catalog):
-    out = fc.estimate_batch(_df(), dataset, catalog=catalog, environment=ENV_NATIVE)
+def test_batch_matches_scalar_with_environment_option(catalog):
+    out = fc.estimate_batch(_df(), None, catalog=catalog, environment=ENV_NATIVE)
     assert (out["environment_source"] == ENV_NATIVE).all()
     for (lat, lon, obs, eq), (_, row) in zip(CASES, out.iterrows()):
-        r = fc.estimate_calcification_depth(dataset, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE)
+        r = fc.estimate_calcification_depth(None, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE)
         a, b = r.estimated_depth, row["Calcification Depth [m]"]
         assert (np.isnan(a) and np.isnan(b)) or a == b
         assert row["environment_status"] == r.environmental_profile.environment_status
@@ -319,21 +329,21 @@ def test_batch_matches_scalar_with_environment_option(dataset, catalog):
     assert list(out["environment_status"]) == ["ok", "ok", "ok", "no_temperature", "no_d18o"]
 
 
-def test_compare_matches_scalar_and_reuses_one_profile(dataset, catalog):
+def test_compare_matches_scalar_and_reuses_one_profile(catalog):
     names = ["Farmer2007_G_ruber_p", "Malevich2019_G_ruber"]
-    cmp_ = fc.compare_equations(dataset, 12.09, -61.243, -2.17, names, catalog=catalog, environment=ENV_NATIVE)
+    cmp_ = fc.compare_equations(None, 12.09, -61.243, -2.17, names, catalog=catalog, environment=ENV_NATIVE)
     for o, name in zip(cmp_.outcomes, names):
-        r = fc.estimate_calcification_depth(dataset, 12.09, -61.243, -2.17, name, catalog=catalog,
+        r = fc.estimate_calcification_depth(None, 12.09, -61.243, -2.17, name, catalog=catalog,
                                             environment=ENV_NATIVE)
         assert o.result.estimated_depth == r.estimated_depth
         assert o.result.environmental_profile is cmp_.profile
 
 
-def test_streamlit_interactive_native_matches_library(dataset, catalog):
+def test_streamlit_interactive_native_matches_library(catalog):
     from streamlit.testing.v1 import AppTest
 
     lat, lon, obs, eq = 12.09, -61.243, -2.17, "Malevich2019_G_ruber"
-    direct = fc.estimate_calcification_depth(dataset, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE)
+    direct = fc.estimate_calcification_depth(None, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE)
     at = AppTest.from_file(str(APP_PATH), default_timeout=180)
     at.run()
     t = at.tabs[0]
@@ -350,11 +360,11 @@ def test_streamlit_interactive_native_matches_library(dataset, catalog):
     assert ENV_NATIVE in table and "Environmental data status" in table and "Temperature source box" in table
 
 
-def test_streamlit_batch_native_matches_library(dataset, catalog):
+def test_streamlit_batch_native_matches_library(catalog):
     from streamlit.testing.v1 import AppTest
 
     df = _df()
-    direct = fc.estimate_batch(df, dataset, environment=ENV_NATIVE)
+    direct = fc.estimate_batch(df, None, environment=ENV_NATIVE)
     buf = io.BytesIO()
     df.to_excel(buf, index=False)
     at = AppTest.from_file(str(APP_PATH), default_timeout=180)

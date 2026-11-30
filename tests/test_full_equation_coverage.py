@@ -32,7 +32,7 @@ Five sweeps, all driven by the same dynamically-loaded catalog:
    exposes, and correctly executes, every equation via the same library
    calls used directly, with no duplicated scientific logic.
 
-All of this is skipped automatically when the real runtime dataset is not
+The tests that use the real runtime dataset are skipped automatically when it is not
 present in this checkout, exactly like `tests/test_validation_plan.py`.
 """
 
@@ -62,10 +62,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 APP_PATH = REPO_ROOT / "app" / "foramcalcipy_app.py"
 REAL_DATASET_PATH = default_runtime_dataset_path()
 
-pytestmark = pytest.mark.skipif(
-    not REAL_DATASET_PATH.exists(),
-    reason="Real runtime dataset not available in this checkout.",
-)
+# No module-level skip: tests that need the historical hybrid NetCDF request the
+# ``dataset`` fixture, which skips only those tests when the file is absent.
 
 # Equations are always discovered dynamically (see module docstring) -- this
 # load happens at collection time only to build parametrize IDs; it does not
@@ -86,6 +84,8 @@ D18O_C = 0.0
 
 @pytest.fixture(scope="module")
 def dataset():
+    if not REAL_DATASET_PATH.exists():
+        pytest.skip("hybrid runtime dataset not installed (not distributed with v1.0.0)")
     ds = foramcalcipy.load_runtime_dataset()
     yield ds
     ds.close()

@@ -69,10 +69,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 APP_PATH = REPO_ROOT / "app" / "foramcalcipy_app.py"
 REAL_DATASET_PATH = default_runtime_dataset_path()
 
-pytestmark = pytest.mark.skipif(
-    not REAL_DATASET_PATH.exists(),
-    reason="Real runtime dataset not available in this checkout.",
-)
+# No module-level skip: tests that need the historical hybrid NetCDF request the
+# ``dataset`` fixture, which skips only those tests when the file is absent.
 
 
 # ---------------------------------------------------------------------------
@@ -169,6 +167,8 @@ ALL_CASES = (
 
 @pytest.fixture(scope="module")
 def dataset():
+    if not REAL_DATASET_PATH.exists():
+        pytest.skip("hybrid runtime dataset not installed (not distributed with v1.0.0)")
     ds = foramcalcipy.load_runtime_dataset()
     yield ds
     ds.close()
