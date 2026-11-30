@@ -2,7 +2,6 @@
   <img src="app/assets/ForamCalcipy_logo.png"
        alt="ForamCalcipy"
        width="240"><br>
-  <sub>ForamCalcipy logo created by Andre L. Belem with the assistance of OpenAI image generation tools.</sub>
 </p>
 
 <p align="center">

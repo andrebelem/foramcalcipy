@@ -122,17 +122,15 @@ The Streamlit frontend is optional.
 ### 2. Clone the repository
 
 ```bash
-git clone <FORAMCALCIPY_REPOSITORY_URL>
+git clone https://github.com/andrebelem/foramcalcipy.git
 cd foramcalcipy
 ```
-
-Replace `<FORAMCALCIPY_REPOSITORY_URL>` with the public repository URL.
 
 ---
 
 ### 3. Create a virtual environment
 
-Using a dedicated virtual environment is strongly recommended.
+Using a dedicated virtual environment is strongly recommended. Create it in the project folder and **activate it before running any `pip install` command below** (the Windows installer in Path A does this step for you automatically). While the environment is active, your prompt starts with `(.venv)`.
 
 ### Windows PowerShell
 
@@ -146,6 +144,13 @@ If PowerShell prevents activation because of the execution policy, you may use:
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
+```
+
+### Windows Command Prompt (cmd.exe)
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
 ```
 
 ### Linux / macOS
