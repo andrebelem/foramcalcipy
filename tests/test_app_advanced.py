@@ -313,8 +313,8 @@ def test_custom_form_precedes_d18o_corr_and_warning_is_accurate():
     warns = [w.value for w in at.warning if "Isotopic correction" in w.value]
     assert len(warns) == 1
     text = warns[0]
-    assert "VPDB" in text and "optional" in text.lower()
-    assert "vpdb_corr" in text and "not automatically applied" in text
+    assert "VSMOW" in text and "optional" in text.lower()
+    assert "vpdb_corr" in text and "applied automatically" in text
     assert "mandatory" not in text.lower() and "must" not in text.lower()
     # Standard mode: no such warning, d18o_corr control unchanged
     std = _new_app_test().run()

@@ -1,0 +1,39 @@
+eq_id,eq_name,a,b,c,catalog_vpdb_corr,table1_factor_k,table1_reference,status
+1,KimONeil1997_Inorganic,16.1,-4.64,0.09,0.27,-0.27,Kim and O'Neil,verified
+2,Mulitza2004_MixedForams,14.32,-4.28,0.07,0.27,-0.27,Mulitza et al. (2003),verified
+3,Shackleton1974_Uvigerina,16.9,-4.0,,0.2,-0.2,Shackleton (1974),verified
+4,Epstein1953_MixedCarbonates,16.5,-4.3,0.14,0.27,-0.27,Epstein et al. (1953),verified
+5,ErezLuz1983_T_sacculifer,17.0,-4.52,0.03,0.22,-0.22,Erez and Luz (1983),verified
+6,Bouvier1985_O_universa_cult,16.4,-4.67,,0.2,-0.2,Bouvier-Soumagnac,verified
+7,Bouvier1985_O_universa_tow,15.4,-4.81,,0.2,-0.2,Bouvier-Soumagnac,verified
+8,Bouvier1985_G_menardii,14.6,-5.03,,0.2,-0.2,Bouvier-Soumagnac,verified
+9,Bouvier1985_N_dutertrei,10.5,-6.58,,0.2,-0.2,Bouvier-Soumagnac,verified
+10,Bemis1998_O_universa_low,16.5,-4.8,,0.27,-0.27,Bemis et al. (1998),verified
+11,Bemis1998_O_universa_high,14.9,-4.8,,0.27,-0.27,Bemis et al. (1998),verified
+12,Bemis1998_G_bulloides_11,12.6,-5.07,,0.27,-0.27,Bemis et al. (1998),verified
+13,Bemis1998_G_bulloides_12,13.2,-4.89,,0.27,-0.27,Bemis et al. (1998),verified
+14,Bemis1998_G_bulloides_13,13.6,-4.77,,0.27,-0.27,Bemis et al. (1998),verified
+15,Bemis1998_O_universa_highlow,15.7,-4.8,,0.27,-0.27,Bemis et al. (1998),verified
+16,Spero2000_G_bulloides,13.4,-4.48,,0.27,,,not_in_table_1
+17,Spero2000_O_universa,15.7,-4.46,0.35,0.27,,,not_in_table_1
+18,Spero2003_G_menardii,14.9,-5.13,,0.27,,,not_in_table_1
+19,Spero2003_T_sacculifer,12.0,-5.67,,0.27,,,not_in_table_1
+20,Mulitza2003_N_pachyderma,12.69,-3.55,,0.27,-0.27,Mulitza et al. (2003),verified
+21,Mulitza2003_G_bulloides,14.62,-4.7,,0.27,-0.27,Mulitza et al. (2003),verified
+22,Mulitza2003_T_sacculifer,14.91,-4.35,,0.27,-0.27,Mulitza et al. (2003),verified
+23,Mulitza2003_G_ruber_w,14.2,-4.44,,0.27,-0.27,Mulitza et al. (2003),verified
+24,Farmer2007_G_ruber_w,15.4,-4.78,,0.27,-0.27,Farmer et al. (2007),verified
+25,Farmer2007_G_ruber_p,14.7,-4.86,,0.27,-0.27,Farmer et al. (2007),verified
+26,Farmer2007_T_sacculifer,16.2,-4.94,,0.27,-0.27,Farmer et al. (2007),verified
+27,Farmer2007_O_universa,16.5,-5.11,,0.27,-0.27,Farmer et al. (2007),verified
+28,Farmer2007_P_obliquiloculata,16.8,-5.22,,0.27,-0.27,Farmer et al. (2007),verified
+29,Farmer2007_G_menardii,16.6,-5.2,,0.27,-0.27,Farmer et al. (2007),verified
+30,Farmer2007_N_dutertrei,14.6,-5.09,,0.27,-0.27,Farmer et al. (2007),verified
+31,Farmer2007_N_tumida,13.1,-4.96,,0.27,-0.27,Farmer et al. (2007),verified
+32,Malevich2019_MixedPlanktonic,11.88,-4.06,,0.0,0.0,Malevich et al. (2019),verified
+33,Malevich2019_G_ruber,13.07,-5.26,,0.0,0.0,Malevich et al. (2019),verified
+34,Malevich2019_T_sacculifer,12.41,-6.35,,0.0,0.0,Malevich et al. (2019),verified
+35,Malevich2019_G_bulloides,16.62,-4.13,,0.0,0.0,Malevich et al. (2019),verified
+36,McCrea1950_Inorganic,16.0,-5.17,0.09,0.2,-0.2,McCrea (1950),verified
+37,ONeil_Inorganic,16.9,-4.38,0.1,0.2,-0.2,O'Neil et al. (1969),verified
+38,vonLangen_N_pachyderma,17.3,-6.07,,0.27,,,not_in_table_1

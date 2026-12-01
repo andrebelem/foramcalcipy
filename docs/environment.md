@@ -38,15 +38,19 @@ fc.estimate_calcification_depth(ds, lat, lon, d18o_c, eq,
 * **d18O_w**: the **original** NASA GISS v1.1 file (LeGrande and Schmidt 2006;
   `calculated_d18O_v1_1.nc`, variable `d18o`, per mil **VSMOW**, 1°, 33 levels,
   `data/raw/`). The GISS grid, depth levels and valid-data mask are used as
-  they are (`missing_value = -1e30` is the mask). The VSMOW → VPDB offset of
-  **−0.27 ‰** (`foramcalcipy.VSMOW_TO_VPDB_OFFSET`, the value used to build the
-  hybrid runtime dataset) is applied **explicitly and exactly once**, in
-  float32, when the file is loaded; a variable whose `units` are not VSMOW is
-  refused instead of being converted. The legacy hybrid NetCDF is **not opened**
+  they are (`missing_value = -1e30` is the mask). The water is
+  **not** shifted when the file is loaded: it stays on the VSMOW scale
+  (`EnvironmentalProfile.d18o_w_scale == "VSMOW"`) and each equation's own
+  factor `k = −vpdb_corr` (0.27, 0.22, 0.20 or 0 ‰, catalog column `vpdb_corr`;
+  Gaskell & Hull 2023, Table 1) is added **once** in the calculation
+  (`CalcificationDepthResult.water_correction`). The fixed −0.27 ‰
+  (`foramcalcipy.VSMOW_TO_VPDB_OFFSET`) belongs to the legacy hybrid dataset only.
+  A variable whose `units` are not VSMOW is refused instead of being converted. The legacy hybrid NetCDF is **not opened**
   and `environment="native_woa23_giss"` accepts `dataset=None`. Checked: the
-  result is bit-identical to the hybrid `d18o_VPDB` at every one of its
-  1,154,166 valid (cell, level) pairs and the valid-data masks coincide (no
-  discrepancy; `tests/test_environment_giss.py`). `GISS_V11_SHA256` pins the
+  raw GISS values minus the legacy 0.27 ‰ are bit-identical to the hybrid
+  `d18o_VPDB` at every one of its 1,154,166 valid (cell, level) pairs and the
+  valid-data masks coincide (no discrepancy; `tests/test_environment_giss.py`,
+  needs the hybrid dataset). See [seawater_adjustment.md](seawater_adjustment.md). `GISS_V11_SHA256` pins the
   confirmed original file (`NativeGridSource().verify_giss_checksum()`).
 * **Temperature**: WOA23 decadal-average annual `t_an` (1955–2022), 0.25°,
   sampled **exactly** at the 33 GISS levels (every GISS level is a WOA23

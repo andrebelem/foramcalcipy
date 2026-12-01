@@ -1,8 +1,8 @@
 """Phase C -- independent GISS loading for the native-grid source.
 
-The native source reads the ORIGINAL NASA GISS v1.1 file and applies the
-VSMOW -> VPDB offset (-0.27 per mil) explicitly and exactly once; the legacy
-hybrid NetCDF is neither opened nor consulted. The first block is hermetic
+The native source reads the ORIGINAL NASA GISS v1.1 file and keeps the seawater
+d18O on the VSMOW scale (no fixed offset; each equation's own factor is added once in
+the core, see test_vpdb_corr.py); the legacy hybrid NetCDF is neither opened nor consulted. The first block is hermetic
 (synthetic files); the second needs the real GISS file, the prepared WOA23
 product and (for the comparison with the historical values only) the hybrid
 runtime dataset.
@@ -63,12 +63,13 @@ def test_offset_constant_is_the_documented_value():
     assert VSMOW_TO_VPDB_OFFSET == 0.27
 
 
-def test_raw_file_is_converted_exactly_once(tmp_path):
+def test_raw_file_stays_on_vsmow_with_no_fixed_offset(tmp_path):
+    """The source no longer subtracts 0.27: the equation's own factor is added in the core."""
     f = _raw_giss(tmp_path / "giss.nc")
     p = NativeGridSource(f, _t_dataset()).profile(0.1, 0.1)
-    expected = float(np.float32(0.37) - np.float32(0.27))
-    np.testing.assert_array_equal(p.d18o_w, np.full(4, expected))
-    assert p.d18o_source.product.startswith("GISS d18O v1.1 (VSMOW")
+    np.testing.assert_array_equal(p.d18o_w, np.full(4, float(np.float32(0.37))))
+    assert p.d18o_w_scale == "VSMOW"
+    assert p.d18o_source.product == "GISS d18O v1.1 (VSMOW)"
 
 
 def test_in_memory_vpdb_variable_is_not_converted_again():
@@ -78,15 +79,17 @@ def test_in_memory_vpdb_variable_is_not_converted_again():
     )
     p = NativeGridSource(ds, _t_dataset()).profile(0.1, 0.1)
     np.testing.assert_allclose(p.d18o_w, 0.10, atol=1e-7)
+    assert p.d18o_w_scale == "legacy_vpdb_fixed_offset"  # pre-shifted: vpdb_corr must not act on it
 
 
-def test_in_memory_vsmow_variable_is_converted_once():
+def test_in_memory_vsmow_variable_stays_on_vsmow():
     ds = xr.Dataset(
         {"d18o": (("depth", "lat", "lon"), np.full((4, 2, 2), 0.37, dtype="float32"), {"units": "permil (VSMOW)"})},
         coords={"depth": LEVELS, "lat": GLAT, "lon": GLON},
     )
     p = NativeGridSource(ds, _t_dataset()).profile(0.1, 0.1)
-    np.testing.assert_allclose(p.d18o_w, 0.10, atol=1e-6)
+    np.testing.assert_allclose(p.d18o_w, 0.37, atol=1e-6)
+    assert p.d18o_w_scale == "VSMOW"
 
 
 def test_variable_that_is_not_labelled_vsmow_is_refused(tmp_path):
@@ -153,7 +156,7 @@ def test_giss_file_is_the_confirmed_original(native):
 
 
 @needs_real
-def test_native_d18o_equals_raw_giss_minus_offset_with_the_giss_mask(native):
+def test_native_d18o_equals_raw_giss_with_the_giss_mask_and_no_offset(native):
     raw_ds = xr.open_dataset(default_giss_path())
     try:
         raw = raw_ds["d18o"].transpose("depth", "lat", "lon").values  # float32, NaN where missing
@@ -162,23 +165,24 @@ def test_native_d18o_equals_raw_giss_minus_offset_with_the_giss_mask(native):
         np.testing.assert_array_equal(native._d_grid.lon, raw_ds["lon"].values.astype("float64"))
     finally:
         raw_ds.close()
-    expected = (raw - np.float32(0.27)).astype("float64")
+    expected = raw.astype("float64")  # VSMOW, untouched
     np.testing.assert_array_equal(native._d18o, expected)  # NaN positions included
     assert np.array_equal(np.isfinite(native._d18o), np.isfinite(raw))
 
 
 @needs_real
 @pytest.mark.skipif(not HYBRID_PATH.exists(), reason="hybrid runtime dataset not installed")
-def test_native_d18o_is_bit_identical_to_the_historical_hybrid_values_and_mask(native):
+def test_native_vsmow_minus_the_legacy_offset_is_bit_identical_to_the_historical_hybrid(native):
     h = xr.open_dataset(HYBRID_PATH)
     try:
         hv = h["d18o_VPDB"].transpose("depth", "lat", "lon").values.astype("float64")
     finally:
         h.close()
-    np.testing.assert_array_equal(native._d18o, hv)
-    both = np.isfinite(native._d18o) & np.isfinite(hv)
-    assert both.sum() == np.isfinite(hv).sum() == np.isfinite(native._d18o).sum()
-    assert float(np.max(np.abs(native._d18o[both] - hv[both]))) == 0.0
+    shifted = (native._d18o.astype("float32") - np.float32(0.27)).astype("float64")  # the legacy build step
+    np.testing.assert_array_equal(shifted, hv)
+    both = np.isfinite(shifted) & np.isfinite(hv)
+    assert both.sum() == np.isfinite(hv).sum() == np.isfinite(shifted).sum()
+    assert float(np.max(np.abs(shifted[both] - hv[both]))) == 0.0
 
 
 @needs_real
@@ -239,7 +243,7 @@ def test_streamlit_native_modes_do_not_load_the_hybrid_dataset(monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     cat = fc.load_equation_catalog()
-    direct = fc.estimate_calcification_depth(None, 12.09, -61.243, -2.17, "Malevich2019_G_ruber",
+    direct = fc.estimate_calcification_depth(None, 12.09, -61.243, -2.17, "Farmer2007_G_ruber_p",
                                              catalog=cat, environment=ENV_NATIVE)
 
     def forbidden(*a, **k):
@@ -252,7 +256,7 @@ def test_streamlit_native_modes_do_not_load_the_hybrid_dataset(monkeypatch):
     t.number_input[0].set_value(12.09)
     t.number_input[1].set_value(-61.243)
     t.number_input[2].set_value(-2.17)
-    t.selectbox[0].set_value("Malevich2019_G_ruber")
+    t.selectbox[0].set_value("Farmer2007_G_ruber_p")
     at.selectbox(key="interactive_environment").set_value(ENV_NATIVE)
     t.button[0].click().run()
     assert not at.exception

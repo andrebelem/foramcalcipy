@@ -54,7 +54,19 @@ import numpy as np
 import numpy.typing as npt
 import xarray as xr
 
+# Isotope scale of ``EnvironmentalProfile.d18o_w``.
+#   "VSMOW": seawater d18O exactly as in the source file (GISS v1.1, per mil VSMOW). The
+#       calibration-specific factor (``-vpdb_corr``) is added once, in
+#       `foramcalcipy.core`, according to the equation actually evaluated.
+#   "legacy_vpdb_fixed_offset": the v0.2.1 hybrid ``d18o_VPDB`` (VSMOW - 0.27, fixed for
+#       every equation) or a caller-supplied pre-shifted ``d18o_VPDB`` field. Used as
+#       is; ``vpdb_corr`` is NOT applied again.
+D18O_W_SCALE_VSMOW = "VSMOW"
+D18O_W_SCALE_LEGACY = "legacy_vpdb_fixed_offset"
+
 __all__ = [
+    "D18O_W_SCALE_VSMOW",
+    "D18O_W_SCALE_LEGACY",
     "RuntimeDatasetError",
     "CoordinateError",
     "EnvironmentalProfile",
@@ -225,9 +237,15 @@ class EnvironmentalProfile:
         ``t_an`` profile (degrees Celsius) at the used cell, one value per
         depth level; may contain NaN.
     d18o_w:
-        ``d18o_VPDB`` profile (per mil) at the used cell, one value per
-        depth level; may contain NaN. See module docstring for the isotope
-        -scale caveat -- this is not converted or corrected here.
+        Seawater d18O profile (per mil) at the used cell, one value per
+        depth level; may contain NaN. Its isotope scale is ``d18o_w_scale``:
+        for the native source it is the GISS VSMOW value, untouched (the
+        equation's own factor is added later, in `foramcalcipy.core`); for the
+        hybrid source it is the legacy ``d18o_VPDB`` (VSMOW - 0.27).
+    d18o_w_scale:
+        ``"VSMOW"`` or ``"legacy_vpdb_fixed_offset"`` (see
+        `D18O_W_SCALE_VSMOW` / `D18O_W_SCALE_LEGACY`). Decides whether
+        `foramcalcipy.core` applies the equation's ``vpdb_corr`` (VSMOW only).
     temperature_std:
         ``t_sdo`` profile (degrees Celsius) at the used cell, when present
         in the dataset; ``None`` otherwise. Not interpreted or propagated
@@ -298,6 +316,8 @@ class EnvironmentalProfile:
     n_levels_below_box_bathymetry: int = 0
     # --- independent local bathymetry (native source; diagnostic only) --------
     bathymetry: "BathymetryRecord | None" = None
+    # --- isotope scale of ``d18o_w`` (see D18O_W_SCALE_VSMOW / _LEGACY) ---------
+    d18o_w_scale: str = D18O_W_SCALE_LEGACY
     n_levels_admissible: "int | None" = None
     n_levels_below_local_bottom: "int | None" = None
     deepest_admissible_depth: float = float("nan")

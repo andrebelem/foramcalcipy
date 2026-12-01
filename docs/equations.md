@@ -70,7 +70,7 @@ This catalog currently defines **38 equations** (count derived dynamically from 
 | Equation type | Quadratic |
 | Coefficients | a = 16.1, b = -4.64, c = 0.09 |
 | Valid temperature range | 0 to 40 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | synthetic calcite |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -85,7 +85,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Quadratic |
 | Coefficients | a = 14.32, b = -4.28, c = 0.07 |
 | Valid temperature range | -2 to 31 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -100,7 +100,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Linear |
 | Coefficients | a = 16.9, b = -4, c = — (linear) |
 | Valid temperature range | 0.8 to 7 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -115,7 +115,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Quadratic |
 | Coefficients | a = 16.5, b = -4.3, c = 0.14 |
 | Valid temperature range | 7 to 30 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | field sample regression |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -130,7 +130,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Quadratic |
 | Coefficients | a = 17, b = -4.52, c = 0.03 |
 | Valid temperature range | 14 to 30 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.22 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.22 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -145,7 +145,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Linear |
 | Coefficients | a = 16.4, b = -4.67, c = — (linear) |
 | Valid temperature range | 20 to 24.6 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -160,7 +160,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 15.4, b = -4.81, c = — (linear) |
 | Valid temperature range | 20 to 29.5 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -175,7 +175,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.6, b = -5.03, c = — (linear) |
 | Valid temperature range | 22.6 to 29.2 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -190,7 +190,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 10.5, b = -6.58, c = — (linear) |
 | Valid temperature range | 24.6 to 30.6 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -205,7 +205,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.5, b = -4.8, c = — (linear) |
 | Valid temperature range | 15 to 25 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture low light |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -220,7 +220,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.9, b = -4.8, c = — (linear) |
 | Valid temperature range | 15 to 25 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture high light |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -235,7 +235,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 12.6, b = -5.07, c = — (linear) |
 | Valid temperature range | 15 to 24 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -250,7 +250,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 13.2, b = -4.89, c = — (linear) |
 | Valid temperature range | 15 to 24 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -265,7 +265,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 13.6, b = -4.77, c = — (linear) |
 | Valid temperature range | 15 to 24 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -280,7 +280,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 15.7, b = -4.8, c = — (linear) |
 | Valid temperature range | 15 to 25 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -295,7 +295,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 13.4, b = -4.48, c = — (linear) |
 | Valid temperature range | 9 to 24 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -310,7 +310,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Quadratic |
 | Coefficients | a = 15.7, b = -4.46, c = 0.35 |
 | Valid temperature range | 9 to 24 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -325,7 +325,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Linear |
 | Coefficients | a = 14.9, b = -5.13, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -340,7 +340,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 12, b = -5.67, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | culture |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -355,7 +355,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 12.69, b = -3.55, c = — (linear) |
 | Valid temperature range | 1 to 25 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -370,7 +370,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.62, b = -4.7, c = — (linear) |
 | Valid temperature range | 1 to 25 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -385,7 +385,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.91, b = -4.35, c = — (linear) |
 | Valid temperature range | 16 to 31 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | pump/plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -400,7 +400,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.2, b = -4.44, c = — (linear) |
 | Valid temperature range | 16 to 31 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | pump/plankton tow |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -415,7 +415,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 15.4, b = -4.78, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -430,7 +430,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.7, b = -4.86, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -445,7 +445,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.2, b = -4.94, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -460,7 +460,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.5, b = -5.11, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -475,7 +475,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.8, b = -5.22, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -490,7 +490,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.6, b = -5.2, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -505,7 +505,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 14.6, b = -5.09, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -520,7 +520,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 13.1, b = -4.96, c = — (linear) |
 | Valid temperature range | Not documented in catalog |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -535,7 +535,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 11.88, b = -4.06, c = — (linear) |
 | Valid temperature range | 0 to 29.5 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -550,7 +550,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 13.07, b = -5.26, c = — (linear) |
 | Valid temperature range | 0 to 29.5 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -565,7 +565,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 12.41, b = -6.35, c = — (linear) |
 | Valid temperature range | 0 to 29.5 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -580,7 +580,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Linear |
 | Coefficients | a = 16.62, b = -4.13, c = — (linear) |
 | Valid temperature range | 0 to 29.5 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0 |
 | Notes (catalog `obs` field) | core top regression |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
@@ -595,7 +595,7 @@ Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.
 | Equation type | Quadratic |
 | Coefficients | a = 16, b = -5.17, c = 0.09 |
 | Valid temperature range | 14 to 57 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | precipitation |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -610,7 +610,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Quadratic |
 | Coefficients | a = 16.9, b = -4.38, c = 0.1 |
 | Valid temperature range | 0 to 500 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.2 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.2 |
 | Notes (catalog `obs` field) | precipitation |
 
 Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` for `X` (smaller-absolute-value root), returns `d18o_w + X`.
@@ -625,7 +625,7 @@ Equation form evaluated by `predict_d18o`: Solves `c*X^2 + b*X + (a - T) = 0` fo
 | Equation type | Linear |
 | Coefficients | a = 17.3, b = -6.07, c = — (linear) |
 | Valid temperature range | 9 to 19 °C |
-| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | 0.27 |
+| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | 0.27 |
 | Notes (catalog `obs` field) | in Bemis et al. (2002) |
 
 Equation form evaluated by `predict_d18o`: `d18o_c = d18o_w + (T - a) / b`.

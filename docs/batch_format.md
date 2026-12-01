@@ -15,7 +15,7 @@ in `src/foramcalcipy/batch.py` (`estimate_batch`,
 | `COLUMN_SPECIES` | `Spp` | optional | Metadata only — **never** used to select an equation. |
 | `COLUMN_D18O_C` | `d18o_c (VPDB)` | **required** | Measured calcite δ18O, per mil. |
 | `COLUMN_EQUATION` | `Calcipy` | **required** | Exact `eq_name` from the catalog (trimmed, case-insensitive). This is the *only* way an equation is selected. |
-| `COLUMN_KWARGS` | `Calcipy_kwargs` | optional | Free-text `{key=value, ...}`; only `d18o_corr` is currently recognized. |
+| `COLUMN_KWARGS` | `Calcipy_kwargs` | optional | Free-text `{key=value, ...}`; `d18o_corr` and `water_correction` are recognized. |
 
 A ready-to-copy example is at `docs/foramcalcipy_input_template.xlsx`
 .
@@ -41,7 +41,7 @@ an independent estimate.
 d18o_corr=-0.2
 ```
 
-Currently `d18o_corr` is the only recognized key. When present, it is
+Two keys are recognized: `d18o_corr` and `water_correction`. When `d18o_corr` is present, it is
 extracted and passed to `foramcalcipy.estimate_calcification_depth` as its
 `d18o_corr` keyword — applied once, as
 `d18o_c_used = d18o_c_measured + d18o_corr`, identically to the
@@ -49,8 +49,25 @@ interactive frontend's own "Advanced: d18o_corr" field. Any other key
 produces a row-level error rather than being silently ignored — see
 [diagnostics.md](diagnostics.md).
 
-`d18o_corr` is **not** the catalog's `vpdb_corr` field — see
-[equations.md](equations.md), "Fields not applied automatically".
+`d18o_corr` is **not** the catalog's `vpdb_corr` field: it corrects the
+measured carbonate, whereas `vpdb_corr` adjusts the seawater (below).
+
+### `water_correction`: the seawater adjustment
+
+By default every row adjusts the VSMOW seawater δ¹⁸O by **its equation's own**
+catalog value, `k = −vpdb_corr` (added to the water, once). Two ways to change it:
+
+* `estimate_batch(df, ..., water_correction=-0.20)` — one value for every row;
+* `{water_correction=-0.20}` in a row's `Calcipy_kwargs` — that row only (it wins
+  over the batch-wide value). `{water_correction=0}` disables the adjustment.
+
+An explicit value **replaces** the equation's value (it is not added to it) and is
+independent of `d18o_corr`, e.g. `{d18o_corr=-0.2, water_correction=-0.1}`. A
+non-numeric value is a row-level `KwargsParseError`; on already-adjusted (legacy
+hybrid) water an explicit value makes the row `status="error"`. Output columns:
+`water_correction` (the `k` applied), `water_correction_source`
+(`catalog` / `user` / `profile_already_adjusted`) and `d18o_w_scale`. Full details
+and examples: [seawater_adjustment.md](seawater_adjustment.md).
 
 ## Validating before running
 

@@ -68,11 +68,11 @@ from documentation import render_documentation_tab  # noqa: E402
 # to propagate -- no broad `except
 # Exception` is used anywhere in this module.
 D18O_CORR_WARNING = (
-    "**Isotopic correction (optional):** The environmental d18o_w dataset is already "
-    "expressed on the VPDB scale. Apply an additional d18o_corr only when scientifically "
-    "justified and consistent with the isotopic convention of each selected calibration "
-    "equation; conventions may differ between equations. The `vpdb_corr` value in the "
-    "equation catalog is metadata and is not automatically applied."
+    "**Isotopic correction (optional):** The environmental d18o_w is the GISS value on the "
+    "VSMOW scale; each equation's own `vpdb_corr` (catalog) is applied automatically, once, "
+    "to the water as k = -vpdb_corr. d18o_corr is a separate, additional correction to the "
+    "measured carbonate: apply it only when scientifically justified and consistent with the "
+    "isotopic convention of each selected calibration equation."
 )
 
 _EXPECTED_INPUT_ERRORS = (
@@ -571,11 +571,19 @@ def render_interactive_tab(catalog: "tuple[fc.EquationRecord, ...]") -> None:
         st.caption(
             "Optional, explicit correction added once to d18o_c before "
             "the depth estimate: d18o_c_used = d18o_c + d18o_corr. This "
-            "is NOT vpdb_corr and is NOT a VPDB/VSMOW scale conversion."
+            "is NOT vpdb_corr (applied automatically to the water, per equation) and is "
+            "NOT a VPDB/VSMOW scale conversion."
         )
         d18o_corr = st.number_input(
             "d18o_corr", value=0.0, step=0.01, format="%.4f", key="in_d18o_corr",
         )
+
+    with st.expander("Advanced: seawater adjustment"):
+        st.caption(
+            "By default each equation adjusts the VSMOW seawater d18O by its own catalog value "
+            "(k = -vpdb_corr, added to the water). Set a value only to override it; 0 disables it."
+        )
+        water_correction = _render_water_adjustment("interactive")
 
     environment = _render_environment_options("interactive")
     inversion_method, depth_selection = _render_inversion_options("interactive")
@@ -586,7 +594,7 @@ def render_interactive_tab(catalog: "tuple[fc.EquationRecord, ...]") -> None:
             dataset_loader=_dataset_for,
             inputs={
                 "latitude": latitude, "longitude": longitude, "d18o_c": d18o_c,
-                "d18o_corr": d18o_corr, "species": species.strip(),
+                "d18o_corr": d18o_corr, "water_correction": water_correction, "species": species.strip(),
                 "inversion_method": inversion_method, "depth_selection": depth_selection,
                 "environment": environment,
             },
@@ -613,6 +621,7 @@ def render_interactive_tab(catalog: "tuple[fc.EquationRecord, ...]") -> None:
                 species=species.strip() or None,
                 catalog=catalog,
                 d18o_corr=d18o_corr,
+                water_correction=water_correction,
                 inversion_method=inversion_method,
                 depth_selection=depth_selection,
                 environment=environment,
@@ -708,6 +717,8 @@ def _render_interactive_result(
                 {"Field": "d18o_c measured (input, VPDB)", "Value": f"{result.d18o_c_measured:.4f}"},
                 {"Field": "d18o_corr applied", "Value": f"{result.d18o_corr:.4f}"},
                 {"Field": "d18o_c used (measured + d18o_corr)", "Value": f"{result.observed_d18o_c:.4f}"},
+                {"Field": "Seawater d18O scale of the profile", "Value": result.environmental_profile.d18o_w_scale},
+                {"Field": "Seawater adjustment k added to the water", "Value": f"{result.water_correction:+.4f} ({result.water_correction_source})"},
                 {"Field": "Requested coordinates", "Value": f"{result.requested_latitude:.4f}, {result.requested_longitude:.4f}"},
                 {"Field": "Used cell coordinates (legacy field; GISS box for the native source)", "Value": f"{result.used_latitude:.4f}, {result.used_longitude:.4f}"},
                 {"Field": "Distance to used cell", "Value": f"{result.distance_nm:.1f} nm"},
@@ -746,6 +757,23 @@ def _render_interactive_result(
             key=f"download_figure_{ext}",
             width="stretch",
         )
+
+
+def _render_water_adjustment(prefix: str) -> "float | None":
+    """Optional manual seawater adjustment. ``None`` (default) means "use each equation's own value"."""
+    manual = st.checkbox(
+        "Set the seawater d18O adjustment manually (replaces each equation's own value)",
+        value=False, key=f"{prefix}_water_manual",
+        help="Off (default): each equation uses its own catalog value, k = -vpdb_corr. "
+             "On: the number below is ADDED to the VSMOW seawater d18O for every equation "
+             "(0 = no adjustment, -0.20 = subtract 0.20 per mil).",
+    )
+    if not manual:
+        return None
+    return float(st.number_input(
+        "Seawater adjustment k (per mil, added to the water)", value=0.0, step=0.01, format="%.4f",
+        key=f"{prefix}_water_value",
+    ))
 
 
 def render_batch_tab() -> None:
@@ -803,6 +831,7 @@ def render_batch_tab() -> None:
 
     batch_environment = _render_environment_options("batch")
     batch_method, batch_selection = _render_inversion_options("batch")
+    batch_water = _render_water_adjustment("batch")
     st.write("")
     if st.button("Process batch", type="primary", width="stretch"):
         dataset = _dataset_for(batch_environment)
@@ -811,7 +840,7 @@ def render_batch_tab() -> None:
                 result_df = fc.estimate_batch(
                     input_df, dataset,
                     inversion_method=batch_method, depth_selection=batch_selection,
-                    environment=batch_environment,
+                    environment=batch_environment, water_correction=batch_water,
                 )
             except FileNotFoundError as exc:
                 st.session_state.pop("batch_result_df", None)

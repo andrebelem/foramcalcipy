@@ -169,15 +169,19 @@ Enter:
 - measured calcite δ¹⁸O;
 - equation;
 - optional species metadata;
-- optional `d18o_corr`.
+- optional `d18o_corr` (correction of the measured carbonate);
+- optional seawater adjustment (*Advanced: seawater adjustment*): by default each
+  equation adjusts the VSMOW seawater δ¹⁸O by its own catalog value; a manual
+  value replaces it (see [Seawater adjustment](docs/seawater_adjustment.md)).
 
 The application returns the estimated calcification depth, diagnostics,
 and the predicted δ¹⁸O–depth profile.
 
 ### Batch Excel
 
-Upload an Excel table, validate its structure, run the complete batch
-calculation, and download the processed workbook.
+Upload an Excel table, validate its structure, optionally set a batch-wide
+seawater adjustment, run the complete batch calculation, and download the
+processed workbook.
 
 ---
 
@@ -191,6 +195,14 @@ src/foramcalcipy/catalog/foramcalcipy_equations.csv
 
 The catalog currently includes linear and quadratic paleotemperature /
 oxygen-isotope calibrations derived from the scientific literature.
+
+Each equation also carries `vpdb_corr`, the positive magnitude of the VSMOW→VPDB
+discount its calibration expects on the seawater. The calculation adds
+`k = −vpdb_corr` to the VSMOW water **once** (0.27, 0.22, 0.20, or 0 for the
+Malevich et al. equations), unless you pass your own `water_correction`
+(`0.0` disables it, `-0.20` subtracts 0.20 ‰). See
+**[Seawater adjustment](docs/seawater_adjustment.md)** for the sign, the default,
+the output fields and which catalog values are verified.
 
 Full equation documentation is available in:
 
@@ -212,6 +224,7 @@ Start with:
 
 - [Getting Started](docs/getting_started.md)
 - [Equations & References](docs/equations.md)
+- [Seawater adjustment](docs/seawater_adjustment.md)
 - [Batch Input](docs/batch_format.md)
 - [Diagnostics](docs/diagnostics.md)
 - [Environmental data](docs/environment_data.md)

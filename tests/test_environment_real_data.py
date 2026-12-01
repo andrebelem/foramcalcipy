@@ -136,14 +136,28 @@ def test_grenada_edge_point_is_a_four_way_tie_resolved_deterministically(native)
 # Phase B depth-ordered inversion on the native profiles (1-decimal depths, as reported)
 NATIVE_ACD = [
     ("Grenada", 12.5, -61.5, -2.17, "Farmer2007_G_ruber_p", 25.6),
-    ("Grenada", 12.5, -61.5, -2.17, "Malevich2019_G_ruber", 38.0),
     ("M35003-4 A", 12.09, -61.243, -2.17, "Farmer2007_G_ruber_p", 20.7),
-    ("M35003-4 A", 12.09, -61.243, -2.17, "Malevich2019_G_ruber", 31.6),
-    ("M35003-4 B", 12.09, -61.2433, -2.15, "Malevich2019_G_ruber", 33.6),
-    ("M35003-4 C", 12.09, -61.2433, -2.1293333333333337, "Malevich2019_G_ruber", 35.7),
-    ("MD99-2203", 34.97, -75.2, -1.42, "Malevich2019_G_ruber", 52.1),
+    ("M35003-4 C", 12.09, -61.2433, -2.1293333333333337, "Malevich2019_G_ruber", 1.6),  # k = 0: was 35.7 with the fixed -0.27
     ("MD99-2203", 34.97, -75.2, -1.42, "Mulitza2003_G_ruber_w", 63.8),
 ]
+
+# The same observations with the Malevich equations, whose factor is 0 (Gaskell & Hull 2023, Table 1).
+# Before vpdb_corr was applied they received the fixed -0.27 and returned 38.0, 31.6, 33.6 and 52.1 m;
+# with the water left on VSMOW the observed value lies outside the predicted range: no solution.
+NATIVE_MALEVICH_NO_SOLUTION = [
+    ("Grenada", 12.5, -61.5, -2.17),
+    ("M35003-4 A", 12.09, -61.243, -2.17),
+    ("M35003-4 B", 12.09, -61.2433, -2.15),
+    ("MD99-2203", 34.97, -75.2, -1.42),
+]
+
+
+@pytest.mark.parametrize("label, lat, lon, obs", NATIVE_MALEVICH_NO_SOLUTION,
+                         ids=[r[0] for r in NATIVE_MALEVICH_NO_SOLUTION])
+def test_malevich_equations_without_the_fixed_offset_have_no_solution_at_these_sites(native, catalog, label, lat, lon, obs):
+    r = depth_of(native, lat, lon, obs, "Malevich2019_G_ruber", catalog)
+    assert r.water_correction == 0.0 and r.solution_status == "none" and np.isnan(r.estimated_depth)
+    assert r.environmental_profile.environment_status == "ok"  # numerical outcome, not a data failure
 
 
 @pytest.mark.parametrize("label, lat, lon, obs, eq, expected", NATIVE_ACD, ids=[f"{r[0]}-{r[4]}" for r in NATIVE_ACD])
@@ -335,14 +349,16 @@ def test_compare_matches_scalar_and_reuses_one_profile(catalog):
     for o, name in zip(cmp_.outcomes, names):
         r = fc.estimate_calcification_depth(None, 12.09, -61.243, -2.17, name, catalog=catalog,
                                             environment=ENV_NATIVE)
-        assert o.result.estimated_depth == r.estimated_depth
+        a, b = o.result.estimated_depth, r.estimated_depth
+        assert (np.isnan(a) and np.isnan(b)) or a == b
+        assert o.result.water_correction == r.water_correction
         assert o.result.environmental_profile is cmp_.profile
 
 
 def test_streamlit_interactive_native_matches_library(catalog):
     from streamlit.testing.v1 import AppTest
 
-    lat, lon, obs, eq = 12.09, -61.243, -2.17, "Malevich2019_G_ruber"
+    lat, lon, obs, eq = 12.09, -61.243, -2.17, "Farmer2007_G_ruber_p"
     direct = fc.estimate_calcification_depth(None, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE)
     at = AppTest.from_file(str(APP_PATH), default_timeout=180)
     at.run()
@@ -383,3 +399,89 @@ def test_default_environment_is_native_regardless_of_installation_or_environment
     monkeypatch.setenv("FORAMCALCIPY_ENVIRONMENT", ENV_HYBRID)  # the removed switch must have no effect
     monkeypatch.setenv("FORAMCALCIPY_DATA_DIR", "/nonexistent")  # nothing installed: still no fallback
     assert fc.default_environment() == ENV_NATIVE == fc.DEFAULT_ENVIRONMENT
+
+
+# --- v1.0.0 regression: an explicit -0.27 reproduces the previous (fixed-discount) flow ------------------------
+
+V100_FIXED_DISCOUNT_ACD = [
+    ("Grenada", 12.5, -61.5, -2.17, "Malevich2019_G_ruber", 38.0),
+    ("M35003-4 A", 12.09, -61.243, -2.17, "Malevich2019_G_ruber", 31.6),
+    ("M35003-4 B", 12.09, -61.2433, -2.15, "Malevich2019_G_ruber", 33.6),
+    ("M35003-4 C", 12.09, -61.2433, -2.1293333333333337, "Malevich2019_G_ruber", 35.7),
+    ("MD99-2203", 34.97, -75.2, -1.42, "Malevich2019_G_ruber", 52.1),
+]
+
+
+@pytest.mark.parametrize("label, lat, lon, obs, eq, v100", V100_FIXED_DISCOUNT_ACD,
+                         ids=[r[0] for r in V100_FIXED_DISCOUNT_ACD])
+def test_explicit_minus_0p27_reproduces_the_v1_0_0_depths_of_the_malevich_cases(native, catalog, label, lat, lon, obs, eq, v100):
+    r = fc.estimate_calcification_depth(native, lat, lon, obs, eq, catalog=catalog, water_correction=-0.27)
+    assert r.solution_status == "unique" and r.estimated_depth == pytest.approx(v100, abs=0.051)
+    assert r.water_correction == -0.27 and r.water_correction_source == "user"
+
+
+def test_catalog_0p27_equations_reproduce_v1_0_0_without_any_explicit_value(native, catalog):
+    for lat, lon, obs, eq, v100 in ((12.5, -61.5, -2.17, "Farmer2007_G_ruber_p", 25.6),
+                                    (12.09, -61.243, -2.17, "Farmer2007_G_ruber_p", 20.7),
+                                    (34.97, -75.2, -1.42, "Mulitza2003_G_ruber_w", 63.8)):
+        r = depth_of(native, lat, lon, obs, eq, catalog)
+        assert r.water_correction == -0.27 and r.water_correction_source == "catalog"
+        assert r.estimated_depth == pytest.approx(v100, abs=0.051)
+
+
+def test_streamlit_manual_adjustment_matches_the_library_and_the_batch(catalog):
+    from streamlit.testing.v1 import AppTest
+
+    lat, lon, obs, eq = 12.09, -61.243, -2.17, "Malevich2019_G_ruber"
+    direct = fc.estimate_calcification_depth(None, lat, lon, obs, eq, catalog=catalog, environment=ENV_NATIVE,
+                                             water_correction=-0.27)
+    assert direct.estimated_depth == pytest.approx(31.6, abs=0.051)
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    t = at.tabs[0]
+    t.number_input[0].set_value(lat)
+    t.number_input[1].set_value(lon)
+    t.number_input[2].set_value(obs)
+    t.selectbox[0].set_value(eq)
+    at.selectbox(key="interactive_environment").set_value(ENV_NATIVE)
+    at.checkbox(key="interactive_water_manual").set_value(True).run()
+    at.number_input(key="interactive_water_value").set_value(-0.27)
+    at.tabs[0].button[0].click().run()
+    assert not at.exception
+    shown = [m.value for m in at.tabs[0].metric if m.label == "Calcification Depth [m]"][0]
+    assert shown == f"{direct.estimated_depth:.1f} m"
+    table = "\n".join(str(x.value) for x in at.table)
+    assert "Seawater adjustment k added to the water" in table and "-0.2700 (user)" in table
+    # without the manual value the same equation (catalog factor 0) has no solution at this site
+    at2 = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at2.run()
+    t2 = at2.tabs[0]
+    t2.number_input[0].set_value(lat)
+    t2.number_input[1].set_value(lon)
+    t2.number_input[2].set_value(obs)
+    t2.selectbox[0].set_value(eq)
+    at2.selectbox(key="interactive_environment").set_value(ENV_NATIVE)
+    t2.button[0].click().run()
+    assert not at2.exception
+    assert "+0.0000 (catalog)" in "\n".join(str(x.value) for x in at2.table)
+
+
+def test_streamlit_batch_manual_adjustment_matches_the_library():
+    from streamlit.testing.v1 import AppTest
+
+    df = _df()
+    direct = fc.estimate_batch(df, None, environment=ENV_NATIVE, water_correction=-0.27)
+    buf = io.BytesIO()
+    df.to_excel(buf, index=False)
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    at.tabs[1].file_uploader[0].upload(
+        "b.xlsx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").run()
+    at.selectbox(key="batch_environment").set_value(ENV_NATIVE)
+    at.checkbox(key="batch_water_manual").set_value(True).run()
+    at.number_input(key="batch_water_value").set_value(-0.27)
+    at.tabs[1].button[0].click().run()
+    assert not at.exception
+    shown = at.session_state["batch_result_df"]
+    pd.testing.assert_frame_equal(shown.reset_index(drop=True), direct.reset_index(drop=True), check_dtype=False)
+    assert set(shown["water_correction_source"].dropna()) == {"user"}

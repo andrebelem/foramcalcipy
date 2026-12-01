@@ -98,7 +98,7 @@ def _render_equation(record: EquationRecord) -> str:
         f"| Equation type | {eq_type} |",
         f"| Coefficients | {coefficients} |",
         f"| Valid temperature range | {_format_range(record.t_min, record.t_max)} |",
-        f"| `vpdb_corr` (metadata only; not applied — see 'Known isotope-scale ambiguity') | {_format_number(record.vpdb_corr)} |",
+        f"| `vpdb_corr` (positive magnitude; the calculation adds k = −vpdb_corr to the VSMOW seawater δ¹⁸O, once) | {_format_number(record.vpdb_corr)} |",
         f"| Notes (catalog `obs` field) | {record.obs or '_(none)_'} |",
         "",
         f"Equation form evaluated by `predict_d18o`: {form}.",

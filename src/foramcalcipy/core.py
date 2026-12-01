@@ -104,12 +104,25 @@ through this one parameter, so both modes share exactly the same behavior.
 
 Not decided here
 ------------------------------------------------------------------------
-``vpdb_corr``, the quadratic root-selection rule, bathymetric constraints,
-and the depth/bathymetry sign convention are all untouched here, exactly as
-in `foramcalcipy.data` and `foramcalcipy.equations`. In particular,
-``vpdb_corr`` (a catalog/equation-level field, see `foramcalcipy.equations`)
-is never applied by this module, and is unrelated to ``d18o_corr`` (a
-caller-supplied, per-observation value). Do not conflate the two.
+The quadratic root-selection rule, bathymetric constraints, and the
+depth/bathymetry sign convention are untouched here, exactly as in
+`foramcalcipy.data` and `foramcalcipy.equations`.
+
+``vpdb_corr`` (the equation-level factor of the catalog) IS applied here, once,
+to the seawater d18O, and nowhere else. The catalog stores the positive
+magnitude of the discount; following Gaskell & Hull (2023), Table 1, the factor
+``k = -vpdb_corr`` is added algebraically to the VSMOW water before the
+equation is evaluated (0.27 -> -0.27, 0.20 -> -0.20, 0 -> unchanged). It is
+applied only when the profile's water is on the VSMOW scale
+(``EnvironmentalProfile.d18o_w_scale``, the native source); a legacy hybrid
+profile, already shifted by a fixed -0.27, is used as is. The factor applied is
+reported in ``CalcificationDepthResult.water_correction`` (origin in
+``water_correction_source``). The optional ``water_correction`` argument of
+`estimate_calcification_depth` replaces the equation's value with an explicit
+algebraic adjustment (``0.0`` disables it) and is refused for already adjusted
+water. ``vpdb_corr`` is
+unrelated to ``d18o_corr`` (a caller-supplied, per-observation value added to
+the observed carbonate). Do not conflate the two.
 
 Estimated temperature: no legacy behavior exists to reproduce. Neither
 ``new_prototype.ipynb`` (the migration source for this pipeline) nor any
@@ -133,7 +146,7 @@ import numpy.typing as npt
 import xarray as xr
 from scipy.interpolate import interp1d
 
-from foramcalcipy.data import EnvironmentalProfile
+from foramcalcipy.data import D18O_W_SCALE_VSMOW, EnvironmentalProfile
 from foramcalcipy.environment import EnvironmentSource, resolve_environment, validate_environment
 from foramcalcipy.equations import EquationRecord, get_equation, predict_d18o
 
@@ -143,6 +156,10 @@ __all__ = [
     "PredictedProfile",
     "CalcificationDepthResult",
     "estimate_calcification_depth",
+    "validate_water_correction",
+    "WATER_SOURCE_CATALOG",
+    "WATER_SOURCE_USER",
+    "WATER_SOURCE_PROFILE",
 ]
 
 
@@ -170,11 +187,16 @@ class PredictedProfile:
     equation_warning:
         Warning string from `predict_d18o` (e.g. an out-of-validity-range
         temperature notice); ``""`` if none.
+    d18o_w_used:
+        Seawater d18O (per mil) actually fed to the equation: the profile's
+        ``d18o_w`` plus the equation's factor (``CalcificationDepthResult.
+        water_correction``). ``None`` only for objects built by older code.
     """
 
     d18o_c_predicted: npt.NDArray[np.float64]
     mismatch: npt.NDArray[np.float64]
     equation_warning: str
+    d18o_w_used: "npt.NDArray[np.float64] | None" = None
 
 
 @dataclass(frozen=True)
@@ -212,7 +234,7 @@ class CalcificationDepthResult:
     observed_d18o_c:
         The value actually used for the vertical inversion and mismatch
         calculation: ``d18o_c_measured + d18o_corr``. ``vpdb_corr`` is not
-        applied to it.
+        applied to it (it acts on the seawater, see ``water_correction``).
     estimated_depth:
         Estimated calcification depth, meters, positive downward, rounded
         to 1 decimal place (matching legacy `round(depth_interp, 1)`).
@@ -273,6 +295,22 @@ class CalcificationDepthResult:
         ``estimated_depth`` before rounding to 1 decimal (full computational
         precision of the selected solution). ``estimated_depth`` keeps the
         1-decimal format for compatibility with v0.2.1 outputs.
+    water_correction:
+        The factor ``k`` (per mil) added once to the seawater d18O before the
+        equation was evaluated: ``k = -equation.vpdb_corr`` for water on the VSMOW
+        scale (``environmental_profile.d18o_w_scale == "VSMOW"``), ``0.0`` for a
+        legacy pre-shifted profile (already shifted by a fixed -0.27 at build
+        time; nothing is applied again), or the explicit user value. Distinct
+        from ``d18o_corr``, which is added to the observed carbonate. The water
+        actually used is ``predicted_profile.d18o_w_used``.
+    water_correction_source:
+        Where ``water_correction`` came from: ``"catalog"`` (``-vpdb_corr`` of
+        the equation), ``"user"`` (explicit parameter; replaces the catalog
+        value) or ``"profile_already_adjusted"`` (legacy profile; nothing applied
+        here). Read together with ``environmental_profile.d18o_w_scale``: a zero
+        with source ``"catalog"``/``"user"`` is a real zero adjustment of raw
+        VSMOW water, whereas ``"profile_already_adjusted"`` means the water
+        already carried its own shift.
     depth_selection:
         ``"none"``, or the explicit policy (``"shallowest"``/``"deepest"``)
         actually applied to isolated solutions to set ``estimated_depth``.
@@ -308,6 +346,8 @@ class CalcificationDepthResult:
     inversion_method: str = "depth_ordered"
     depth_selection: str = "none"
     estimated_depth_unrounded: float = float("nan")
+    water_correction: float = 0.0
+    water_correction_source: str = "catalog"
 
     def to_record(self) -> dict:
         """Flatten scalar fields into a dict suitable for a DataFrame row.
@@ -344,6 +384,9 @@ class CalcificationDepthResult:
             "inversion_method": self.inversion_method,
             "depth_selection": self.depth_selection,
             "estimated_depth_unrounded": self.estimated_depth_unrounded,
+            "d18o_w_scale": self.environmental_profile.d18o_w_scale,
+            "water_correction": self.water_correction,
+            "water_correction_source": self.water_correction_source,
             **self._environment_record(),
         }
 
@@ -542,6 +585,56 @@ def _solution_status(sol: _Solutions) -> str:
     return "multiple"
 
 
+WATER_SOURCE_CATALOG = "catalog"
+WATER_SOURCE_USER = "user"
+WATER_SOURCE_PROFILE = "profile_already_adjusted"
+
+
+def validate_water_correction(value: object) -> "float | None":
+    """Return ``None`` or the explicit user adjustment as a finite float, else raise ``ValueError``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ValueError(f"water_correction must be None or a finite number (per mil); got {value!r}.")
+    result = float(value)
+    if not np.isfinite(result):
+        raise ValueError(f"water_correction must be finite; got {value!r}.")
+    return result
+
+
+def _check_water_override(profile: EnvironmentalProfile, water_correction: "float | None") -> None:
+    if water_correction is not None and profile.d18o_w_scale != D18O_W_SCALE_VSMOW:
+        raise ValueError(
+            "water_correction was given, but the environmental profile's seawater d18O is already "
+            f"adjusted ({profile.d18o_w_scale!r}: raw VSMOW water is unavailable), so an additional "
+            "adjustment is refused instead of being stacked on it. Use the native environment, or omit "
+            "water_correction."
+        )
+
+
+def _resolve_water_correction(
+    eq: EquationRecord, profile: EnvironmentalProfile, water_correction: "float | None"
+) -> "tuple[float, str]":
+    """The single rule: algebraic adjustment ``k`` (per mil) added to the seawater d18O, and its origin.
+
+    * water on the VSMOW scale, ``water_correction`` omitted (``None``): ``k = -eq.vpdb_corr``. The catalog
+      stores the POSITIVE magnitude of the discount; Gaskell & Hull (2023), Table 1, adds the factor to
+      d18O_w (0.20 -> -0.20; 0 -> no change). Source ``"catalog"``.
+    * water on the VSMOW scale, explicit ``water_correction``: ``k = water_correction`` replaces the
+      equation's value (``0.0`` disables the adjustment; ``-0.20`` subtracts 0.20). Source ``"user"``.
+    * legacy profile (hybrid ``d18o_VPDB``, already shifted by a fixed -0.27 at build time): used as is,
+      ``k = 0.0``, source ``"profile_already_adjusted"``; an explicit value is refused.
+
+    ``-0.0`` is normalised to ``0.0``.
+    """
+    _check_water_override(profile, water_correction)
+    if profile.d18o_w_scale != D18O_W_SCALE_VSMOW:
+        return 0.0, WATER_SOURCE_PROFILE
+    if water_correction is None:
+        return 0.0 - float(eq.vpdb_corr), WATER_SOURCE_CATALOG
+    return 0.0 + float(water_correction), WATER_SOURCE_USER
+
+
 def _result_from_profile(
     profile: EnvironmentalProfile,
     eq: EquationRecord,
@@ -551,6 +644,7 @@ def _result_from_profile(
     species: "str | None" = None,
     inversion_method: str = "depth_ordered",
     depth_selection: str = "none",
+    water_correction: "float | None" = None,
 ) -> CalcificationDepthResult:
     """Shared post-profile calculation (private).
 
@@ -564,7 +658,9 @@ def _result_from_profile(
     _validate_inversion_options(inversion_method, depth_selection)
     d18o_c_used = d18o_c + d18o_corr
 
-    prediction = predict_d18o(eq, profile.temperature, profile.d18o_w)
+    water_correction, water_source = _resolve_water_correction(eq, profile, water_correction)
+    d18o_w_used = np.asarray(profile.d18o_w, dtype=float) + water_correction
+    prediction = predict_d18o(eq, profile.temperature, d18o_w_used)
     predicted = np.atleast_1d(np.asarray(prediction.value, dtype=float))
     mismatch = predicted - d18o_c_used
 
@@ -627,6 +723,7 @@ def _result_from_profile(
         d18o_c_predicted=predicted,
         mismatch=mismatch,
         equation_warning=prediction.warning,
+        d18o_w_used=d18o_w_used,
     )
 
     return CalcificationDepthResult(
@@ -660,6 +757,8 @@ def _result_from_profile(
         inversion_method=inversion_method,
         depth_selection=selection_applied,
         estimated_depth_unrounded=depth_unrounded,
+        water_correction=water_correction,
+        water_correction_source=water_source,
     )
 
 
@@ -676,6 +775,7 @@ def estimate_calcification_depth(
     inversion_method: str = "depth_ordered",
     depth_selection: str = "none",
     environment: "str | EnvironmentSource | None" = None,
+    water_correction: "float | None" = None,
 ) -> CalcificationDepthResult:
     """Estimate calcification depth for one observation.
 
@@ -739,6 +839,14 @@ def estimate_calcification_depth(
         reproduction), an `EnvironmentSource` instance, or ``None`` (the
         default since v0.3.0: ``"native_woa23_giss"``). The inversion never
         interpolates environmental data.
+    water_correction:
+        Optional algebraic adjustment (per mil) ADDED to the seawater d18O (VSMOW)
+        before the equation is evaluated. ``None`` (default): the equation's own
+        catalog value, ``-vpdb_corr``. ``0.0``: no adjustment. ``-0.20``: subtracts
+        0.20 per mil. An explicit value replaces the equation's value for this
+        call; it is never added to it. Water that already arrives adjusted (the
+        legacy hybrid profile) is used as is and an explicit value is refused with
+        ``ValueError`` (the raw water is unavailable). Independent of ``d18o_corr``.
 
     Returns
     -------
@@ -763,6 +871,7 @@ def estimate_calcification_depth(
         raise ValueError(f"d18o_c must be a finite value; got {d18o_c!r}.")
     if not np.isfinite(d18o_corr):
         raise ValueError(f"d18o_corr must be a finite value; got {d18o_corr!r}.")
+    water_correction = validate_water_correction(water_correction)
 
     validate_environment(environment)
     profile = resolve_environment(dataset, environment).profile(latitude, longitude)
@@ -771,4 +880,5 @@ def estimate_calcification_depth(
     return _result_from_profile(
         profile, eq, float(d18o_c), float(d18o_corr), species=species,
         inversion_method=inversion_method, depth_selection=depth_selection,
+        water_correction=water_correction,
     )

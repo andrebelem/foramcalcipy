@@ -77,6 +77,8 @@ in `src/foramcalcipy/core.py`) covers steps 1–6 and part of 7:
   value via `scipy.interpolate.interp1d`, and explicitly **reject**
   (return `NaN` for) any case that would require extrapolation beyond the
   predicted profile's own range.
+- Seawater adjustment (`vpdb_corr` applied once per equation, optional
+  `water_correction`): see [seawater_adjustment.md](seawater_adjustment.md).
 - Step 7 (partial): an explicit, caller-supplied `d18o_corr` may be added
   to the measured `d18o_c` before inversion. **Bathymetric constraints are
   not implemented** — the depth/bathymetry sign convention is still an
@@ -131,7 +133,7 @@ tracker) so it travels with the documentation itself:
   as-is by MkDocs, ReadTheDocs, or a similar static-site generator later;
   no such migration has happened yet.
 - **Unresolved scientific questions**:
-  the scientific meaning of the catalog's `vpdb_corr` field, bathymetric
-  constraints, and the depth/bathymetry sign convention. None of this
-  documentation task changed, resolved, or assumed an answer to any of
-  these.
+  bathymetric constraints and the depth/bathymetry sign convention. The
+  `vpdb_corr` field is now applied (see [seawater_adjustment.md](seawater_adjustment.md));
+  five catalog values (the four Spero calibrations and von Langen) are not
+  confirmed against the reference table.

@@ -10,9 +10,13 @@ The numerical form implemented in `predict_d18o` (including the smallest
 legacy ``calcipy_equations.predict_d18o`` behavior from the previous Calcipy
 prototype (``new_prototype.ipynb``). It is a *behavioral* migration, not a
 scientific re-derivation: the quadratic root-selection rule, the isotope
-scale of ``d18o_w``, and the meaning of ``vpdb_corr`` have not been
-reviewed. ``vpdb_corr`` is loaded and exposed as metadata
-only; it is never applied by this module.
+scale of ``d18o_w`` have not been reviewed.
+
+``vpdb_corr`` is the catalog's positive magnitude of the VSMOW-to-VPDB discount
+that each calibration expects on the seawater (Gaskell & Hull 2023, Table 1: the
+factor ``k = -vpdb_corr`` is added algebraically to d18O_w). This module only loads
+and exposes it; `predict_d18o` is a pure formula and never applies it.
+`foramcalcipy.core` applies it, once, to the water before calling `predict_d18o`.
 
 Isotope scale note: this module treats ``d18o_w`` exactly as the caller
 supplies it, on whatever scale it is already on, and does not convert
@@ -91,8 +95,9 @@ class EquationRecord:
     Field names and values mirror the catalog columns verbatim; equation and
     species identifiers are never corrected or normalized. ``c`` is ``None`` for a linear equation and a
     coefficient for a quadratic one -- see `predict_d18o` for the exact
-    forms. ``vpdb_corr``, ``t_min``, ``t_max``, and ``obs`` are preserved as
-    metadata; this module does not apply ``vpdb_corr``.
+    forms. ``vpdb_corr`` (positive magnitude of the discount; ``k = -vpdb_corr``
+    is added to the VSMOW water by `foramcalcipy.core`), ``t_min``, ``t_max``, and
+    ``obs`` are preserved as catalog fields; this module does not apply ``vpdb_corr``.
     """
 
     eq_id: int
@@ -402,10 +407,10 @@ def create_equation(
         matching several packaged records (e.g. ``Spero2003_G_menardii``).
         If both are given, ``t_min`` must not exceed ``t_max``.
     vpdb_corr:
-        Metadata only, default ``0.0``. Exposed on the returned record but
-        never applied by `predict_d18o` or `estimate_calcification_depth`,
-        exactly like a catalog record's ``vpdb_corr``. This function does not apply it
-        either.
+        Positive magnitude of the discount, default ``0.0`` (no correction),
+        exactly like a catalog record's ``vpdb_corr``: ``estimate_calcification_depth``
+        adds ``k = -vpdb_corr`` to the VSMOW seawater d18O once, before the
+        equation. `predict_d18o` itself never applies it.
     reference, source, obs:
         Optional free-text metadata, default ``""``.
     eq_id:
@@ -547,7 +552,8 @@ def equations_to_json(equations: Sequence[EquationRecord]) -> str:
     """Serialize caller-defined equations to a versioned JSON document.
 
     Only the coefficient/metadata fields are written (``eq_id`` is not
-    exported). ``vpdb_corr`` is preserved as metadata; it is never applied.
+    exported). ``vpdb_corr`` is preserved with the record (the core applies it
+    to the water when the equation is evaluated).
     """
     payload = {
         "schema": CUSTOM_EQUATIONS_SCHEMA,

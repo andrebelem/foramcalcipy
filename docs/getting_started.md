@@ -127,7 +127,7 @@ atomic - any invalid entry rejects the whole document).
 default pre-selection uses a trimmed, case-insensitive match of the entered
 species against each equation's `source` field, for filtering and labelling
 only - it is not a species-to-equation mapping) and optional session-only
-custom equations. `vpdb_corr` remains metadata only. The results table
+custom equations. Each equation's `vpdb_corr` is applied once to the seawater δ¹⁸O (k = −`vpdb_corr`, VSMOW water; an explicit `water_correction` replaces it — see [seawater_adjustment.md](seawater_adjustment.md)). The results table
 reports "Not currently calculated" for temperature at the estimated depth,
 as in Standard mode; the figure and table can be downloaded (PNG 300 dpi,
 PDF, SVG; CSV).

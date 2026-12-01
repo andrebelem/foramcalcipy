@@ -36,9 +36,10 @@ MANY_EQUATIONS_WARNING = (
     "difficult to interpret. Consider reducing the number of displayed equations."
 )
 VPDB_CORR_WARNING = (
-    "vpdb_corr is metadata only and is not automatically applied during calculations. "
-    "Ensure that your isotopic inputs and equation coefficients use consistent "
-    "reference conventions."
+    "Each equation's vpdb_corr is applied automatically, once, to the VSMOW seawater d18O "
+    "(k = -vpdb_corr) before the equation is evaluated. A custom equation with the default "
+    "vpdb_corr = 0 receives the water unshifted. Ensure that the coefficients use "
+    "consistent reference conventions."
 )
 LEGEND_MODES = ("Best position", "Below figure", "Hidden")
 MANY_EQUATIONS_THRESHOLD = 3
@@ -222,6 +223,8 @@ def build_comparison_table(
             "Estimated depth (m)": depth,
             "Temperature at estimated depth": TEMPERATURE_NOT_CALCULATED,
             "d18o_c used (permil)": comparison.observed_d18o_c,
+            "Seawater adjustment k (permil)": outcome.result.water_correction if outcome.result is not None else float("nan"),
+            "Adjustment source": outcome.result.water_correction_source if outcome.result is not None else "",
             "Status": outcome.status,
             "Message / warnings": outcome.message,
         })
@@ -358,7 +361,7 @@ def render_custom_equation_form(catalog: "Sequence[fc.EquationRecord]") -> None:
             rc = st.columns(2)
             t_min = rc[0].number_input("t_min", value=0.0, key="cust_tmin")
             t_max = rc[1].number_input("t_max", value=30.0, key="cust_tmax")
-        vpdb_corr = st.number_input("vpdb_corr (metadata only)", value=0.0, format="%.4f", key="cust_vpdb")
+        vpdb_corr = st.number_input("vpdb_corr (positive magnitude; applied as k = -vpdb_corr to the water)", value=0.0, format="%.4f", key="cust_vpdb")
         convention = st.text_input(
             "Isotopic reference convention (free text, metadata only)", key="cust_convention",
         )
@@ -450,6 +453,7 @@ def render_advanced_mode(
                     dataset_loader(inputs.get("environment")), inputs["latitude"], inputs["longitude"], inputs["d18o_c"],
                     [options[k][0] for k in selected],
                     species=species or None, d18o_corr=inputs["d18o_corr"],
+                    water_correction=inputs.get("water_correction"),
                     inversion_method=inputs.get("inversion_method", "depth_ordered"),
                     depth_selection=inputs.get("depth_selection", "none"),
                     environment=inputs.get("environment"),

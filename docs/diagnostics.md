@@ -34,7 +34,10 @@ grid cells — the nearest valid cell's own profile is returned unmodified.
 | Field | Meaning |
 |---|---|
 | `d18o_c_measured` | Exactly what the caller supplied — never modified. |
-| `d18o_corr` | The explicit, caller-supplied correction actually applied (default `0.0`). Not `vpdb_corr` — see [equations.md](equations.md). |
+| `d18o_corr` | The explicit, caller-supplied correction to the measured carbonate actually applied (default `0.0`). Not `vpdb_corr` — see [seawater_adjustment.md](seawater_adjustment.md). |
+| `water_correction` | The algebraic adjustment `k` (‰) added once to the seawater δ¹⁸O before the equation: `−vpdb_corr` of the equation by default, or the explicit `water_correction` argument (`0.0` = none). `0.0` with source `profile_already_adjusted` is a legacy profile that already carried its own shift, not a zero adjustment. |
+| `water_correction_source` | `"catalog"`, `"user"` or `"profile_already_adjusted"`. |
+| `environmental_profile.d18o_w_scale` (batch column `d18o_w_scale`) | `"VSMOW"` (raw GISS water) or `"legacy_vpdb_fixed_offset"` (hybrid/pre-shifted water, used as is). |
 | `observed_d18o_c` | `d18o_c_measured + d18o_corr`; the value actually used for the depth inversion. |
 | `estimated_depth` | Meters, positive downward, rounded to 1 decimal place. `NaN` when `insufficient_data`, `was_extrapolated`, or `interpolation_error` is `True`, and (default depth-ordered inversion) when there is no single isolated solution: `solution_status` is `"multiple"`, `"flat_interval"` or `"none"`. See [Depth-ordered inversion](#depth-ordered-inversion). |
 | `estimated_temperature` | **Always `None`** today — no legacy behavior exists to derive a calcification temperature yet (see `core.py` module docstring, "Estimated temperature"). This is a known gap, not a bug. |
@@ -112,6 +115,8 @@ temperature-outside-validity-range warnings.
 
 - [equations.md](equations.md) — the per-equation validity range that can
   trigger the equation warning above.
-- [batch_format.md](batch_format.md) — `Calcipy_kwargs`/`d18o_corr`, and
+- [seawater_adjustment.md](seawater_adjustment.md) — `vpdb_corr`, the explicit
+  `water_correction`, sign, default, examples and the verified catalog values.
+- [batch_format.md](batch_format.md) — `Calcipy_kwargs`/`d18o_corr`/`water_correction`, and
   `validate_batch_input`'s row-level pre-flight checks (the same content
   errors listed under batch `status="error"` above).

@@ -122,7 +122,7 @@ def _render_equations(catalog: "tuple[fc.EquationRecord, ...]") -> None:
                 "b": record.b,
                 "c": record.c,
                 "valid temperature range": t_range,
-                "vpdb_corr (metadata only, not applied)": record.vpdb_corr,
+                "vpdb_corr (applied to the water as k = -vpdb_corr)": record.vpdb_corr,
                 "notes": record.obs,
             }
         )

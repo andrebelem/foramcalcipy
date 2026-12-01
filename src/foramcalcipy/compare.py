@@ -17,8 +17,9 @@ Errors that concern the whole observation (invalid coordinates, non-finite
 `estimate_calcification_depth`.
 
 Isotope scales: ``d18o_c`` is per mil on the scale of the runtime dataset's
-``d18o_VPDB``; ``d18o_corr`` (per mil) is added once to it. ``vpdb_corr`` is
-never applied.
+``d18o_VPDB``; ``d18o_corr`` (per mil) is added once to it. Each equation's
+``vpdb_corr`` is applied once to the seawater d18O (``k = -vpdb_corr``, see
+`foramcalcipy.core`), exactly as in `estimate_calcification_depth`.
 """
 
 from __future__ import annotations
@@ -31,8 +32,10 @@ import xarray as xr
 
 from foramcalcipy.core import (
     CalcificationDepthResult,
+    _check_water_override,
     _result_from_profile,
     _validate_inversion_options,
+    validate_water_correction,
 )
 from foramcalcipy.data import EnvironmentalProfile
 from foramcalcipy.environment import EnvironmentSource, resolve_environment, validate_environment
@@ -131,16 +134,21 @@ def compare_equations(
     inversion_method: str = "depth_ordered",
     depth_selection: str = "none",
     environment: "str | EnvironmentSource | None" = None,
+    water_correction: "float | None" = None,
 ) -> ComparisonResult:
     """Evaluate several equations against one observation.
 
     Parameters mirror `estimate_calcification_depth`; ``equations`` is a
     sequence of `EquationRecord` (official or from `create_equation`) or
     ``eq_name`` strings resolved against ``catalog``. ``d18o_c`` is per mil
-    (same scale as the dataset's ``d18o_VPDB``), ``d18o_corr`` per mil is
-    added once (not ``vpdb_corr``). ``inversion_method`` / ``depth_selection``
+    (VPDB), ``d18o_corr`` per mil is added once to it; each equation's own
+    ``vpdb_corr`` acts on the seawater d18O, once, inside the shared calculation. ``inversion_method`` / ``depth_selection``
     are the execution-level options of `estimate_calcification_depth`, applied
-    identically to every equation. ``environment`` selects the environmental
+    identically to every equation. ``water_correction`` (per mil, added to the
+    seawater d18O) defaults to ``None``: each equation then uses its OWN catalog
+    value (``-vpdb_corr``); an explicit number (``0.0`` = no adjustment) replaces it
+    for EVERY equation of the comparison, and is refused (``ValueError``) when the
+    profile's water is already adjusted (legacy hybrid). ``environment`` selects the environmental
     source exactly as in `estimate_calcification_depth` (the profile is still
     retrieved once).
 
@@ -156,9 +164,11 @@ def compare_equations(
     if not np.isfinite(d18o_corr):
         raise ValueError(f"d18o_corr must be a finite value; got {d18o_corr!r}.")
     _validate_inversion_options(inversion_method, depth_selection)
+    water_correction = validate_water_correction(water_correction)
     validate_environment(environment)
 
     profile = resolve_environment(dataset, environment).profile(latitude, longitude)
+    _check_water_override(profile, water_correction)
 
     outcomes: list[EquationOutcome] = []
     for requested in equations:
@@ -175,6 +185,7 @@ def compare_equations(
             result = _result_from_profile(
                 profile, eq, float(d18o_c), float(d18o_corr), species=species,
                 inversion_method=inversion_method, depth_selection=depth_selection,
+                water_correction=water_correction,
             )
         except (ValueError, ZeroDivisionError) as exc:
             outcomes.append(EquationOutcome(eq, requested, STATUS_ERROR, str(exc), None))

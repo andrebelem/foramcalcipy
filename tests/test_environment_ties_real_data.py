@@ -112,7 +112,8 @@ def test_grenada_points_displaced_to_each_side_use_their_own_containing_box(nati
 
 
 def test_grenada_acd_under_the_coverage_rule_and_the_interim_rule(native, northeast, catalog):
-    for eq, new, old in (("Farmer2007_G_ruber_p", 25.6, 24.6), ("Malevich2019_G_ruber", 38.0, 37.8)):
+    # (the Malevich equation, factor 0, has no solution here once the fixed -0.27 is gone)
+    for eq, new, old in (("Farmer2007_G_ruber_p", 25.6, 24.6),):
         a = acd(native, 12.5, -61.5, -2.17, eq, catalog)
         b = acd(northeast, 12.5, -61.5, -2.17, eq, catalog)
         assert a.solution_status == b.solution_status == "unique"
@@ -131,8 +132,8 @@ def test_m35003_unchanged_containing_box_and_bathymetry_diagnostics(native, cata
     t = p.temperature_source
     assert t.method == "containing_cell" and (t.cell_latitude, t.cell_longitude) == (12.125, -61.125)
     assert p.n_levels_usable == 23 and p.n_levels_admissible == 21 and p.n_levels_below_local_bottom == 2
-    r = acd(native, 12.09, -61.243, -2.17, "Malevich2019_G_ruber", catalog)
-    assert r.solution_status == "unique" and r.estimated_depth == pytest.approx(31.6, abs=0.051)
+    r = acd(native, 12.09, -61.243, -2.17, "Farmer2007_G_ruber_p", catalog)
+    assert r.solution_status == "unique" and r.estimated_depth == pytest.approx(20.7, abs=0.051)
     assert r.to_record()["acd_below_local_bottom"] is False
 
 
@@ -141,7 +142,7 @@ def test_md99_2203_bathymetry_diagnostics_and_unchanged_acd(native, catalog):
     assert p.temperature_source.method == "containing_cell" and p.n_levels_usable == 24
     assert p.bathymetry.bottom_depth_m == pytest.approx(577.87, abs=0.01)
     assert p.n_levels_admissible == 14 and p.n_levels_below_local_bottom == 10  # 0.25-degree box is deeper than the point
-    for eq, want in (("Malevich2019_G_ruber", 52.1), ("Mulitza2003_G_ruber_w", 63.8)):
+    for eq, want in (("Mulitza2003_G_ruber_w", 63.8),):
         r = acd(native, 34.97, -75.2, -1.42, eq, catalog)
         assert r.estimated_depth == pytest.approx(want, abs=0.051) and r.solution_status == "unique"
         assert r.to_record()["acd_below_local_bottom"] is False
@@ -232,7 +233,7 @@ def test_changing_the_tied_box_can_change_coverage_geometry_and_acd(native, cata
     out = {}
     for dy, dx in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
         la, lo = 12.5 + dy * 1e-6, -61.5 + dx * 1e-6
-        r = acd(native, la, lo, -2.17, "Malevich2019_G_ruber", catalog)
+        r = acd(native, la, lo, -2.17, "Farmer2007_G_ruber_p", catalog)
         pred = r.predicted_profile.d18o_c_predicted
         q = pred[np.isfinite(pred)]
         out[(dy, dx)] = (r.environmental_profile.n_levels_usable, r.solution_status, r.estimated_depth, q.size)

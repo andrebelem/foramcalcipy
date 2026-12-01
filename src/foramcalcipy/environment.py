@@ -19,9 +19,11 @@ performs no environmental interpolation of its own.
 
     * seawater d18O: the ORIGINAL NASA GISS v1.1 file
       (``calculated_d18O_v1_1.nc``, 1 degree, 33 levels, VSMOW) read directly;
-      the VSMOW-to-VPDB offset of -0.27 per mil is applied explicitly, once, on
-      load (the legacy hybrid NetCDF is never opened). Its levels define the
-      common vertical reference;
+      returned UNCHANGED on the VSMOW scale (``EnvironmentalProfile.d18o_w_scale ==
+      "VSMOW"``); no fixed VSMOW-to-VPDB offset is applied here. The calibration's
+      own factor (``-vpdb_corr`` of the equation evaluated) is added once, in
+      `foramcalcipy.core` (the legacy hybrid NetCDF is never opened). Its levels
+      define the common vertical reference;
     * temperature: WOA23 ``t_an`` on its native 0.25 degree grid, sampled
       EXACTLY at the GISS levels (all GISS levels are WOA23 standard levels, so
       no vertical interpolation is involved), distributed as a prepared
@@ -79,6 +81,8 @@ import xarray as xr
 
 from foramcalcipy import datasets as _datasets
 from foramcalcipy.data import (
+    D18O_W_SCALE_LEGACY,
+    D18O_W_SCALE_VSMOW,
     BathymetryRecord,
     CandidateRecord,
     CoordinateError,
@@ -134,9 +138,11 @@ _GISS_FILENAME = "calculated_d18O_v1_1.nc"
 # (used by ``NativeGridSource.verify_giss_checksum``; not enforced at load time).
 GISS_V11_SHA256 = "b368b3bc01d135b5c82a8d0be4f36f731396a56c6c04eb259f80014566aee865"
 
-# Explicit VSMOW -> VPDB conversion of the seawater d18O, as applied when the
-# v0.2.1 hybrid runtime dataset was built: d18o_VPDB = d18o - 0.27 (per mil).
-# Applied exactly once, in float32 (the file's precision), on load.
+# The fixed VSMOW -> VPDB offset used when the v0.2.1 hybrid runtime dataset was built:
+# d18o_VPDB = d18o - 0.27 (per mil). The NativeGridSource no longer applies
+# it: the water stays on VSMOW and each equation's own factor (-vpdb_corr) is added
+# once in `foramcalcipy.core`. The constant remains for the legacy hybrid dataset and
+# for callers that build their own pre-shifted ``d18o_VPDB`` fields.
 VSMOW_TO_VPDB_OFFSET = 0.27
 _GISS_MISSING_BELOW = -1e29  # GISS missing_value is -1e30
 
@@ -514,9 +520,11 @@ class NativeGridSource:
         `default_giss_path`. A path or `GissProduct`: that original file
         (variable ``d18o``, VSMOW, per mil). An ``xarray.Dataset`` (tests and
         custom data only) on dims ``(depth, lat, lon)`` with either ``d18o_VPDB``
-        (taken as already converted) or ``d18o`` (VSMOW; converted). For a file
-        or a VSMOW variable the offset `VSMOW_TO_VPDB_OFFSET` is subtracted
-        explicitly, exactly once. The legacy hybrid NetCDF is not used.
+        (a pre-shifted legacy field: used as is, ``d18o_w_scale`` is
+        ``"legacy_vpdb_fixed_offset"`` and ``vpdb_corr`` is not applied on top) or
+        ``d18o`` (VSMOW; kept on VSMOW, ``d18o_w_scale == "VSMOW"``, and the
+        equation's ``-vpdb_corr`` is added once in the core). For a file this is
+        always the VSMOW variable. The legacy hybrid NetCDF is not used.
     temperature:
         A `TemperatureProduct`, a path, an in-memory ``xarray.Dataset`` (tests),
         or ``None`` for the default product (see
@@ -589,7 +597,7 @@ class NativeGridSource:
             giss = _open_product(gp.path, "giss_d18o")
             owns = True
             self._giss_path = gp.path
-            self._d18o_label = "GISS d18O v1.1 (VSMOW - 0.27)"
+            self._d18o_label = "GISS d18O v1.1 (VSMOW)"
         try:
             missing = [n for n in ("depth", "lat", "lon") if n not in giss.dims]
             has_vpdb = "d18o_VPDB" in giss.data_vars
@@ -610,9 +618,11 @@ class NativeGridSource:
                     )
                 raw = np.asarray(var.transpose("depth", "lat", "lon").values, dtype="float32")
                 raw = np.where(np.isfinite(raw) & (raw > _GISS_MISSING_BELOW), raw, np.float32(np.nan))
-                values = raw - np.float32(VSMOW_TO_VPDB_OFFSET)  # the single, explicit conversion
+                values = raw  # VSMOW, untouched: the equation's own factor is added in the core
+                self._d18o_scale = D18O_W_SCALE_VSMOW
             else:
                 values = np.asarray(giss["d18o_VPDB"].transpose("depth", "lat", "lon").values, dtype="float32")
+                self._d18o_scale = D18O_W_SCALE_LEGACY
             self._d18o = np.asarray(values, dtype="float64")
             self._d_grid = _Grid(giss["lat"].values, giss["lon"].values)
             self._d_wet = np.isfinite(self._d18o).any(axis=0)
@@ -923,6 +933,7 @@ class NativeGridSource:
             temperature_source=t_rec,
             d18o_source=d_rec,
             environment_status=status,
+            d18o_w_scale=self._d18o_scale,
             bathymetry=bathy,
             n_levels_admissible=n_adm,
             n_levels_below_local_bottom=below,

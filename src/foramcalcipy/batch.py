@@ -52,9 +52,17 @@ pairs, numeric/boolean/simple-string values. It is deliberately small --
 not a general expression language. A cell that
 is empty, ``NaN``, or ``None`` parses to ``{}``; a cell that is already a
 ``dict`` (e.g. built programmatically rather than read from Excel) is
-accepted as-is. Any key other than ``d18o_corr`` is unrecognized and
-produces a row-level diagnostic (see "Row-level error handling") rather
-than being silently ignored.
+accepted as-is. Any key other than ``d18o_corr`` and ``water_correction`` is
+unrecognized and produces a row-level diagnostic (see "Row-level error
+handling") rather than being silently ignored.
+
+``water_correction`` (per mil), when present, is the explicit algebraic
+adjustment ADDED to that row's seawater d18O (``{water_correction=-0.20}``
+subtracts 0.20; ``{water_correction=0}`` disables the adjustment). It replaces
+the equation's own catalog value for that row, takes precedence over the
+batch-level ``water_correction`` argument of `estimate_batch`, and on a legacy
+(already adjusted) profile the row becomes an ``"error"`` row. Absent: the
+batch-level value, and if that is ``None`` too, the equation's own value.
 
 ``d18o_corr``, when present, is extracted and passed as the ``d18o_corr``
 keyword to `estimate_calcification_depth` (see `foramcalcipy.core`, module
@@ -64,8 +72,9 @@ batch call paths apply it identically:
 ``d18o_c_used = d18o_c_measured + d18o_corr``. ``Calcipy_kwargs`` is never
 forwarded to the scientific core as raw text; only the typed, extracted
 ``d18o_corr`` float crosses that boundary. ``vpdb_corr``
-(a catalog/equation-level field) is a distinct concept and is never applied
-here or by `estimate_calcification_depth`.
+(a catalog/equation-level field) is a distinct concept: it is not read here;
+`estimate_calcification_depth` applies it once to the seawater d18O (output
+column ``water_correction``, per mil), independently of ``d18o_corr``.
 
 Row-level error handling
 ------------------------------------------------------------------------
@@ -109,6 +118,7 @@ from foramcalcipy.core import (
     CalcificationDepthResult,
     _validate_inversion_options,
     estimate_calcification_depth,
+    validate_water_correction,
 )
 from foramcalcipy.data import _validate_latitude, _validate_longitude
 from foramcalcipy.environment import EnvironmentSource, resolve_environment, validate_environment
@@ -146,7 +156,7 @@ _REQUIRED_INPUT_COLUMNS = (COLUMN_LATITUDE, COLUMN_LONGITUDE, COLUMN_D18O_C, COL
 
 # Only this Calcipy_kwargs key is currently recognized (see module
 # docstring, "Calcipy_kwargs and d18o_corr").
-_KNOWN_KWARGS_KEYS = frozenset({"d18o_corr"})
+_KNOWN_KWARGS_KEYS = frozenset({"d18o_corr", "water_correction"})
 _KWARGS_KEY_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 # CalcificationDepthResult.to_record() key -> output DataFrame column name.
@@ -180,6 +190,9 @@ _OUTPUT_COLUMNS_FROM_RECORD = {
     "boundary_touch": "boundary_touch",
     "inversion_method": "inversion_method",
     "depth_selection": "depth_selection",
+    "d18o_w_scale": "d18o_w_scale",
+    "water_correction": "water_correction",
+    "water_correction_source": "water_correction_source",
     "environment_source": "environment_source",
     "environment_status": "environment_status",
     "temperature_source_latitude": "temperature_source_latitude",
@@ -330,6 +343,21 @@ def _extract_d18o_corr(kwargs: dict) -> float:
     if not np.isfinite(result):
         raise KwargsParseError(f"Calcipy_kwargs 'd18o_corr' must be finite; got {value!r}")
     return result
+
+
+def _extract_water_correction(kwargs: dict) -> "float | None":
+    """Validate the optional per-row ``water_correction`` (``None`` when absent)."""
+    if "water_correction" not in kwargs:
+        return None
+    value = kwargs["water_correction"]
+    if isinstance(value, bool):
+        raise KwargsParseError(f"Calcipy_kwargs 'water_correction' must be numeric; got {value!r}")
+    try:
+        return validate_water_correction(float(value))
+    except (TypeError, ValueError) as exc:
+        raise KwargsParseError(
+            f"Calcipy_kwargs 'water_correction' must be a finite number; got {value!r}"
+        ) from exc
 
 
 def _coerce_float(value: object, field_name: str) -> float:
@@ -513,6 +541,7 @@ def validate_batch_input(
         try:
             kwargs = parse_calcipy_kwargs(row.get(COLUMN_KWARGS))
             _extract_d18o_corr(kwargs)
+            _extract_water_correction(kwargs)
         except KwargsParseError as exc:
             issues.append(RowIssue(row_index=row_index, message=str(exc)))
 
@@ -525,6 +554,7 @@ def _process_row(
     catalog: Sequence[EquationRecord],
     inversion_method: str = "depth_ordered",
     depth_selection: str = "none",
+    water_correction: "float | None" = None,
 ) -> dict:
     """Run one input row through `estimate_calcification_depth`.
 
@@ -543,6 +573,7 @@ def _process_row(
 
         kwargs = parse_calcipy_kwargs(row.get(COLUMN_KWARGS))
         d18o_corr = _extract_d18o_corr(kwargs)
+        row_water = _extract_water_correction(kwargs)
 
         result = estimate_calcification_depth(
             dataset,
@@ -555,6 +586,7 @@ def _process_row(
             d18o_corr=d18o_corr,
             inversion_method=inversion_method,
             depth_selection=depth_selection,
+            water_correction=row_water if row_water is not None else water_correction,
         )
     except _EXPECTED_ROW_ERRORS as exc:
         return _build_output_row(row, status="error", message=f"{type(exc).__name__}: {exc}")
@@ -591,6 +623,7 @@ def estimate_batch(
     inversion_method: str = "depth_ordered",
     depth_selection: str = "none",
     environment: "str | EnvironmentSource | None" = None,
+    water_correction: "float | None" = None,
 ) -> "pd.DataFrame":
     """Run `estimate_calcification_depth` once per row of a batch table.
 
@@ -622,7 +655,7 @@ def estimate_batch(
         Execution-level options applied identically to every row (see
         `estimate_calcification_depth`). They are deliberately NOT
         ``Calcipy_kwargs`` keys, whose validation contract is unchanged
-        (only ``d18o_corr``). Validated before any row is processed, so an
+        (``d18o_corr`` and ``water_correction``). Validated before any row is processed, so an
         invalid value raises ``ValueError`` instead of marking every row as an
         error. Both are echoed in same-named output columns.
     environment:
@@ -634,6 +667,15 @@ def estimate_batch(
         (``environment_source``, ``temperature_source_*``, ``d18o_source_*``,
         ``environment_status``, ...). ``environment_status`` is data
         availability, not a numerical or scientific validity statement.
+
+    water_correction:
+        Optional batch-wide algebraic adjustment (per mil) added to the seawater
+        d18O of every row. ``None`` (default): each row uses its own equation's
+        catalog value (``-vpdb_corr``). ``0.0`` disables the adjustment. A row's
+        ``Calcipy_kwargs`` ``water_correction`` overrides it. Validated before any
+        row is processed (invalid value: ``ValueError``). Output columns
+        ``water_correction`` (applied, per mil), ``water_correction_source``
+        (``catalog``/``user``/``profile_already_adjusted``) and ``d18o_w_scale``.
 
     Returns
     -------
@@ -656,6 +698,7 @@ def estimate_batch(
         )
 
     _validate_inversion_options(inversion_method, depth_selection)
+    water_correction = validate_water_correction(water_correction)
     validate_environment(environment)
     source = resolve_environment(dataset, environment)
     resolved_catalog = catalog if catalog is not None else load_equation_catalog()
@@ -675,7 +718,9 @@ def estimate_batch(
         order.sort(key=key)
     output_rows: list = [None] * len(rows)
     for k in order:
-        output_rows[k] = _process_row(rows[k], source, resolved_catalog, inversion_method, depth_selection)
+        output_rows[k] = _process_row(
+            rows[k], source, resolved_catalog, inversion_method, depth_selection, water_correction
+        )
     return pd.DataFrame.from_records(output_rows)
 
 
