@@ -188,6 +188,7 @@ _OUTPUT_COLUMNS_FROM_RECORD = {
     "flat_intervals": "flat_intervals",
     "tangent_touch": "tangent_touch",
     "boundary_touch": "boundary_touch",
+    "surface_flag": "surface_flag",
     "inversion_method": "inversion_method",
     "depth_selection": "depth_selection",
     "d18o_w_scale": "d18o_w_scale",

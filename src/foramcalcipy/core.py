@@ -85,6 +85,36 @@ predicted profile directly, exactly as legacy does, rather than solving the
 reformulated version, to avoid depending on that equivalence for the actual
 estimate.
 
+Diagnostic ``surface_flag`` (no-solution profiles only)
+------------------------------------------------------------------------
+``surface_flag`` describes the shape of the predicted isotope profile when the
+observation has no solution; it never creates one. It is ``True`` only when
+``solution_status == "none"`` (no crossing, no contact, no flat interval; not
+``insufficient_data``/``interpolation_error``) and ALL of the following hold, with
+the levels in depth order and ``r_i = p_i - o``:
+
+1. coverage: the first level of the profile's depth grid (0 m for the native and
+   hybrid sources) is valid, and the first ``SURFACE_WINDOW_LEVELS`` (3: 0, 10,
+   20 m) levels are consecutive valid levels; a gap at the top is not flagged;
+2. sign: ``r_i > 0`` at every valid level, i.e. the observed d18O is lighter than
+   the whole predicted profile;
+3. minimum: ``|r|`` at the first level is smaller than at every other valid level
+   by more than ``SURFACE_TIE_TOLERANCE`` (0.01 permil); a tie is not flagged;
+4. not flat: the mean increase of ``|r|`` with depth across the window is at
+   least ``SURFACE_MIN_GRADIENT`` (0.001 permil/m);
+5. consistent trend: ``|r|`` does not decrease (beyond
+   ``SURFACE_STEP_TOLERANCE``, the 4-decimal rounding of the prediction) at any
+   step of the window, so ``r`` approaches zero toward the surface.
+
+These are the reference parameters of the exploratory audit that produced 203
+flagged cases among the 435 primary no-crossing observations of the manuscript's
+global application (``audit_surface_flag/REPORT.md``, window K = 3). A flagged
+observation is *compatible with a solution shallower than the first level*; its
+``estimated_depth`` stays NaN, ``solution_status`` stays ``"none"`` and the
+calcification depth remains undetermined. No depth (0 m or other) is assigned and
+no habitat is implied. Sensitivity to a +/-0.1 permil shift of the observation is
+a separate analysis, not part of the flag.
+
 ``d18o_corr``: an explicit, caller-supplied correction
 ------------------------------------------------------------------------
 `estimate_calcification_depth` accepts an optional ``d18o_corr`` keyword
@@ -160,11 +190,22 @@ __all__ = [
     "WATER_SOURCE_CATALOG",
     "WATER_SOURCE_USER",
     "WATER_SOURCE_PROFILE",
+    "SURFACE_WINDOW_LEVELS",
+    "SURFACE_TIE_TOLERANCE",
+    "SURFACE_MIN_GRADIENT",
+    "SURFACE_STEP_TOLERANCE",
 ]
 
 
 INVERSION_METHODS = ("depth_ordered", "legacy")
 DEPTH_SELECTIONS = ("none", "shallowest", "deepest")
+
+# Reference parameters of the diagnostic surface flag (module docstring,
+# "Diagnostic ``surface_flag``"). Changing them changes which observations are flagged.
+SURFACE_WINDOW_LEVELS = 3        # consecutive valid levels from the top (0, 10, 20 m)
+SURFACE_TIE_TOLERANCE = 0.01     # permil; |r| margin of the first level over every other level
+SURFACE_MIN_GRADIENT = 0.001     # permil per m; mean increase of |r| with depth across the window
+SURFACE_STEP_TOLERANCE = 1e-4    # permil; 4-decimal rounding of the predicted d18o_c
 
 
 @dataclass(frozen=True)
@@ -314,6 +355,15 @@ class CalcificationDepthResult:
     depth_selection:
         ``"none"``, or the explicit policy (``"shallowest"``/``"deepest"``)
         actually applied to isolated solutions to set ``estimated_depth``.
+    surface_flag:
+        Diagnostic, ``False`` by default. ``True`` only for a no-solution profile
+        (``solution_status == "none"``) whose observed d18O is lighter than the
+        whole predicted profile, with the smallest mismatch at the surface level
+        and the shallow trend required by the reference criterion (module
+        docstring, "Diagnostic ``surface_flag``"). It describes the isotope
+        profile; it assigns no depth, leaves ``estimated_depth`` NaN and the
+        calcification depth undetermined. Ambiguous profiles (ties, flat or
+        inconsistent shallow trends, gaps at the top) are not flagged.
     """
 
     requested_latitude: float
@@ -348,6 +398,7 @@ class CalcificationDepthResult:
     estimated_depth_unrounded: float = float("nan")
     water_correction: float = 0.0
     water_correction_source: str = "catalog"
+    surface_flag: bool = False
 
     def to_record(self) -> dict:
         """Flatten scalar fields into a dict suitable for a DataFrame row.
@@ -381,6 +432,7 @@ class CalcificationDepthResult:
             "flat_intervals": "; ".join(f"{a:.1f}-{b:.1f}" for a, b in self.flat_intervals),
             "tangent_touch": self.tangent_touch,
             "boundary_touch": self.boundary_touch,
+            "surface_flag": self.surface_flag,
             "inversion_method": self.inversion_method,
             "depth_selection": self.depth_selection,
             "estimated_depth_unrounded": self.estimated_depth_unrounded,
@@ -574,6 +626,51 @@ def _find_solutions(
     )
 
 
+def _surface_assessment(
+    predicted: npt.NDArray[np.float64],
+    depth: npt.NDArray[np.float64],
+    observed: float,
+) -> tuple[bool, str]:
+    """Reference surface criterion for a profile with NO solution (module docstring,
+    "Diagnostic ``surface_flag``"). Pure function; independent of the row order of
+    the inputs. Returns ``(flag, reason)``; ``reason`` is ``"surface"`` when flagged,
+    otherwise why not: ``no_valid_levels``, ``top_gap``,
+    ``insufficient_shallow_levels``, ``residual_not_positive``,
+    ``min_below_first_level``, ``tie``, ``near_flat_shallow`` or
+    ``inconsistent_shallow_trend``. The caller decides that there is no solution;
+    this function only reads the profile shape.
+    """
+    predicted = np.asarray(predicted, dtype=float)
+    depth = np.asarray(depth, dtype=float)
+    order = np.argsort(depth, kind="stable")
+    z = depth[order]
+    r = predicted[order] - observed
+    ok = np.isfinite(r) & np.isfinite(z)
+    k = SURFACE_WINDOW_LEVELS
+    if not ok.any():
+        return False, "no_valid_levels"
+    if not ok[0]:
+        return False, "top_gap"
+    n_consecutive = int(np.argmin(ok)) if not ok.all() else len(ok)
+    if n_consecutive < k or ok.sum() < 2:
+        return False, "insufficient_shallow_levels"
+    if not (r[ok] > 0.0).all():
+        return False, "residual_not_positive"
+    abs_r = np.abs(r)
+    r0 = abs_r[0]
+    others = abs_r[1:][ok[1:]]
+    if others.min() < r0 - SURFACE_TIE_TOLERANCE:
+        return False, "min_below_first_level"
+    if others.min() <= r0 + SURFACE_TIE_TOLERANCE:
+        return False, "tie"
+    mean_gradient = (abs_r[k - 1] - r0) / (z[k - 1] - z[0])
+    if mean_gradient < SURFACE_MIN_GRADIENT:
+        return False, "near_flat_shallow"
+    if (np.diff(abs_r[:k]) < -SURFACE_STEP_TOLERANCE).any():
+        return False, "inconsistent_shallow_trend"
+    return True, "surface"
+
+
 def _solution_status(sol: _Solutions) -> str:
     n_points, n_flat = len(sol.crossings), len(sol.flat_intervals)
     if n_points + n_flat == 0:
@@ -714,6 +811,12 @@ def _result_from_profile(
             + ", ".join(f"{z:.1f}" for z in solutions.boundary_depths) + " m.",
         ]
 
+    # Diagnostic only: read after the solution set is final; changes no depth, status or message.
+    surface_flag = False
+    if (status == "none" and not solutions.crossings and not solutions.flat_intervals
+            and not flags["insufficient_data"] and not flags["interpolation_error"]):
+        surface_flag, _ = _surface_assessment(predicted, profile.depth, d18o_c_used)
+
     diagnostics: list[str] = list(profile.diagnostics)
     if prediction.warning:
         diagnostics.append(prediction.warning)
@@ -759,6 +862,7 @@ def _result_from_profile(
         estimated_depth_unrounded=depth_unrounded,
         water_correction=water_correction,
         water_correction_source=water_source,
+        surface_flag=bool(surface_flag),
     )
 
 

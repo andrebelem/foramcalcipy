@@ -72,9 +72,36 @@ Mathematics (per mil, depth in m, positive down): with levels `z_1 < … < z_n`,
 
 **`solution_status` is purely numerical.** It says how many places the predicted profile equals the observation, nothing about whether a depth is biologically plausible, inside the calibration's validity range, or a scientifically supported calcification depth; `"unique"` is not a validity statement and `"multiple"` is not an error. Deciding between solutions is an interpretation step left to the user.
 
-**Execution-level options.** `inversion_method` and `depth_selection` are keyword arguments of `estimate_calcification_depth`, `compare_equations` and `estimate_batch` (and selectboxes in the Streamlit app). They are not `Calcipy_kwargs` keys, whose contract (only `d18o_corr`) is unchanged; invalid values raise `ValueError` before any row is processed. In batch output the columns `solution_status`, `n_crossings`, `crossings`, `flat_intervals`, `tangent_touch`, `boundary_touch`, `inversion_method` and `depth_selection` are appended.
+**Execution-level options.** `inversion_method` and `depth_selection` are keyword arguments of `estimate_calcification_depth`, `compare_equations` and `estimate_batch` (and selectboxes in the Streamlit app). They are not `Calcipy_kwargs` keys, whose contract (only `d18o_corr`) is unchanged; invalid values raise `ValueError` before any row is processed. In batch output the columns `solution_status`, `n_crossings`, `crossings`, `flat_intervals`, `tangent_touch`, `boundary_touch`, `surface_flag`, `inversion_method` and `depth_selection` are appended.
 
 **Precision.** `crossings` and `estimated_depth_unrounded` keep full precision; `estimated_depth` is rounded to 1 decimal.
+
+## Diagnostic `surface_flag`
+
+`surface_flag` (result field and batch column) describes the shape of the predicted δ¹⁸O<sub>c</sub> profile when the observation has **no solution**. It is `False` by default and for every result with a solution. It is `True` only when `solution_status == "none"` (no crossing, contact or flat interval, and neither `insufficient_data` nor `interpolation_error`) and all of the following hold, with the levels in depth order and the residual `r(z) = δ¹⁸O_c,pred(z) − δ¹⁸O_c,obs` (depth positive downward):
+
+1. **Coverage.** The first level of the profile's depth grid (0 m for the native and hybrid sources) is valid, and the first three levels (0, 10 and 20 m) are consecutive valid levels. A profile with a gap at the top is not flagged.
+2. **Sign.** `r > 0` at every valid level: the observed δ¹⁸O is lighter than the whole predicted profile.
+3. **Minimum at the surface.** `|r|` at the first level is smaller than at every other valid level by more than 0.01 ‰. A tie is not flagged.
+4. **Not flat.** The mean increase of `|r|` with depth across the three levels is at least 0.001 ‰/m.
+5. **Consistent shallow trend.** `|r|` does not decrease at any step of the window (tolerance 0.0001 ‰, the rounding of the prediction), so the residual approaches zero toward the surface.
+
+| Parameter (`foramcalcipy.core`) | Value |
+|---|---|
+| `SURFACE_WINDOW_LEVELS` | 3 levels |
+| `SURFACE_TIE_TOLERANCE` | 0.01 ‰ |
+| `SURFACE_MIN_GRADIENT` | 0.001 ‰/m |
+| `SURFACE_STEP_TOLERANCE` | 0.0001 ‰ |
+
+These are the reference parameters of the exploratory audit of the manuscript's global application, which flagged 203 of the 435 primary observations without a crossing.
+
+**What the flag means.** A flagged observation is *compatible with a solution shallower than the first level of the profile*. The flag describes the isotope profile, not the organism:
+
+- it assigns no depth (neither 0 m nor any other);
+- `estimated_depth` stays `NaN` and `solution_status` stays `"none"`, so the calcification depth remains undetermined;
+- it does not imply a habitat. A residual that is positive at the surface is equally compatible with conditions warmer or isotopically lighter than the annual-mean profile, for example seasonality, or with a calibration or seawater δ¹⁸O offset.
+
+Ambiguous profiles stay unflagged. The ±0.1 ‰ perturbation of the observation used in the audit is a separate sensitivity analysis and is not part of the flag.
 
 ## Batch-mode `status`
 

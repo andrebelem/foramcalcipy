@@ -732,6 +732,8 @@ def _render_interactive_result(
                 {"Field": "Flat intervals [m]", "Value": "; ".join(f"{a:.1f}-{b:.1f}" for a, b in result.flat_intervals) or "-"},
                 {"Field": "Tangent contact", "Value": "Yes" if result.tangent_touch else "No"},
                 {"Field": "Boundary contact", "Value": "Yes" if result.boundary_touch else "No"},
+                {"Field": "Surface flag (no solution; observed lighter than the whole profile, closest at the surface; depth undetermined)",
+                 "Value": "Yes" if result.surface_flag else "No"},
             ]
         )
         st.table(summary_table.set_index("Field"))
