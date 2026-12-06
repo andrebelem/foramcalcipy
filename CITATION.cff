@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use ForamCalcipy in your research, please cite this software release."
+type: software
+title: "ForamCalcipy"
+authors:
+  - family-names: "Belem"
+    given-names: "Andre L."
+version: "1.0.0"
+commit: "447e029cc6c98ad8d7cfe230e70bf6b58ce0d0d9"
+repository-code: "https://github.com/andrebelem/foramcalcipy"
+url: "https://github.com/andrebelem/foramcalcipy/releases/tag/v1.0.0"
+license: "MIT"
