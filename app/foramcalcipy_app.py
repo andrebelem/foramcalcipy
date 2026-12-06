@@ -322,6 +322,12 @@ def _dataset_for(environment=None):
     return _load_dataset() if environment == fc.ENV_HYBRID else None
 
 
+@st.cache_data(show_spinner="Loading Mg/Ca catalog...")
+def _load_mgca_catalog() -> "tuple":
+    """Packaged Mg/Ca calibration catalog (`foramcalcipy.mgca`), loaded once."""
+    return fc.mgca.load_mgca_catalog()
+
+
 @st.cache_data(show_spinner="Loading equation catalog...")
 def _load_catalog() -> "tuple[fc.EquationRecord, ...]":
     """Load the packaged equation catalog once per Streamlit session.
@@ -358,7 +364,9 @@ def _write_output_excel_bytes(dataframe: pd.DataFrame) -> bytes:
         tmp_path.unlink(missing_ok=True)
 
 
-def _plot_profiles(result: "fc.CalcificationDepthResult") -> plt.Figure:
+def _plot_profiles(
+    result: "fc.CalcificationDepthResult", depth_limits: "tuple[float, float] | None" = None,
+) -> plt.Figure:
     """Plot the already-computed predicted d18o_c and temperature profiles.
 
     Pure visualization of `result.environmental_profile` /
@@ -387,7 +395,10 @@ def _plot_profiles(result: "fc.CalcificationDepthResult") -> plt.Figure:
             result.observed_d18o_c, result.estimated_depth, "o", color="tab:green",
             markersize=8, zorder=5,
         )
-    ax_d18o.invert_yaxis()  # depth increases downward
+    if depth_limits is None:
+        ax_d18o.invert_yaxis()  # depth increases downward
+    else:
+        ax_d18o.set_ylim(depth_limits[0], depth_limits[1])  # shared scale: (bottom=deepest, top=0)
     ax_d18o.set_xlabel("d18o_c predicted (permil)")
     ax_d18o.set_ylabel("Depth (m)")
     ax_d18o.legend(fontsize=8, loc="best")
@@ -520,73 +531,94 @@ def render_interactive_tab(catalog: "tuple[fc.EquationRecord, ...]") -> None:
             key="in_longitude",
         )
 
-    # Row 2: measured d18o_c / Equation
-    row2_col1, row2_col2 = st.columns(2)
-    with row2_col1:
-        d18o_c = st.number_input(
-            "d18o_c (VPDB) [permil], measured", value=1.86, step=0.01, format="%.4f",
-            key="in_d18o_c",
-        )
-    with row2_col2:
-        default_index = (
-            equation_names.index("KimONeil1997_Inorganic")
-            if "KimONeil1997_Inorganic" in equation_names
-            else 0
-        )
-        if mode == "Standard":
-            eq_name = st.selectbox(
-                "Equation", equation_names, index=default_index, key="in_equation",
-                format_func=lambda n: equation_display_label(catalog_by_name[n]),
-            )
-            eq_record = catalog_by_name[eq_name]
-        else:
-            st.caption("Advanced mode: choose the equations to compare below.")
-
-    species = st.text_input(
-        "Species (optional, metadata only -- does not select the equation)", value="",
-        key="in_species",
-    )
-
-    # Equation metadata: informational, visually separated from the input
-    # controls above -- not itself an input.
+    # Proxy selection (Standard mode only; Advanced mode is the d18O equation comparison).
     if mode == "Standard":
-        t_range = (
-            f"{eq_record.t_min:g} to {eq_record.t_max:g} degC"
-            if eq_record.t_min is not None and eq_record.t_max is not None
-            else "not documented"
+        proxy_cols = st.columns(2)
+        use_d18o = proxy_cols[0].checkbox("d18O (calcification depth)", value=True, key="in_use_d18o")
+        use_mgca = proxy_cols[1].checkbox("Mg/Ca (temperature)", value=False, key="in_use_mgca")
+    else:
+        use_d18o, use_mgca = True, False
+
+    d18o_corr, water_correction, species = 0.0, None, ""
+    d18o_c, eq_name = None, None
+    if use_d18o:
+        # Row 2: measured d18o_c / Equation
+        row2_col1, row2_col2 = st.columns(2)
+        with row2_col1:
+            d18o_c = st.number_input(
+                "d18o_c (VPDB) [permil], measured", value=1.86, step=0.01, format="%.4f",
+                key="in_d18o_c",
+            )
+        with row2_col2:
+            default_index = (
+                equation_names.index("KimONeil1997_Inorganic")
+                if "KimONeil1997_Inorganic" in equation_names
+                else 0
+            )
+            if mode == "Standard":
+                eq_name = st.selectbox(
+                    "Equation", equation_names, index=default_index, key="in_equation",
+                    format_func=lambda n: equation_display_label(catalog_by_name[n]),
+                )
+                eq_record = catalog_by_name[eq_name]
+            else:
+                st.caption("Advanced mode: choose the equations to compare below.")
+
+        species = st.text_input(
+            "Species (optional, metadata only -- does not select the equation)", value="",
+            key="in_species",
         )
-        with st.container(border=True):
-            st.caption(f"**Equation metadata -- {eq_record.eq_name}**")
-            st.caption(f"Reference: {eq_record.reference or '(none)'}")
-            st.caption(f"Validity range (T): {t_range}")
-            if eq_record.obs:
-                st.caption(f"Notes: {eq_record.obs}")
 
-    if mode == "Advanced":
-        render_custom_equation_form(catalog)
+        # Equation metadata: informational, visually separated from the input
+        # controls above -- not itself an input.
+        if mode == "Standard":
+            t_range = (
+                f"{eq_record.t_min:g} to {eq_record.t_max:g} degC"
+                if eq_record.t_min is not None and eq_record.t_max is not None
+                else "not documented"
+            )
+            with st.container(border=True):
+                st.caption(f"**Equation metadata -- {eq_record.eq_name}**")
+                st.caption(f"Reference: {eq_record.reference or '(none)'}")
+                st.caption(f"Validity range (T): {t_range}")
+                if eq_record.obs:
+                    st.caption(f"Notes: {eq_record.obs}")
 
-    with st.expander("Advanced: d18o_corr"):
         if mode == "Advanced":
-            st.warning(D18O_CORR_WARNING)
-        st.caption(
-            "Optional, explicit correction added once to d18o_c before "
-            "the depth estimate: d18o_c_used = d18o_c + d18o_corr. This "
-            "is NOT vpdb_corr (applied automatically to the water, per equation) and is "
-            "NOT a VPDB/VSMOW scale conversion."
-        )
-        d18o_corr = st.number_input(
-            "d18o_corr", value=0.0, step=0.01, format="%.4f", key="in_d18o_corr",
-        )
+            render_custom_equation_form(catalog)
 
-    with st.expander("Advanced: seawater adjustment"):
-        st.caption(
-            "By default each equation adjusts the VSMOW seawater d18O by its own catalog value "
-            "(k = -vpdb_corr, added to the water). Set a value only to override it; 0 disables it."
-        )
-        water_correction = _render_water_adjustment("interactive")
+        with st.expander("Advanced: d18o_corr"):
+            if mode == "Advanced":
+                st.warning(D18O_CORR_WARNING)
+            st.caption(
+                "Optional, explicit correction added once to d18o_c before "
+                "the depth estimate: d18o_c_used = d18o_c + d18o_corr. This "
+                "is NOT vpdb_corr (applied automatically to the water, per equation) and is "
+                "NOT a VPDB/VSMOW scale conversion."
+            )
+            d18o_corr = st.number_input(
+                "d18o_corr", value=0.0, step=0.01, format="%.4f", key="in_d18o_corr",
+            )
+
+        with st.expander("Advanced: seawater adjustment"):
+            st.caption(
+                "By default each equation adjusts the VSMOW seawater d18O by its own catalog value "
+                "(k = -vpdb_corr, added to the water). Set a value only to override it; 0 disables it."
+            )
+            water_correction = _render_water_adjustment("interactive")
+
+    mgca_selection = None
+    if use_mgca:
+        mgca_selection = _render_mgca_inputs()
 
     environment = _render_environment_options("interactive")
-    inversion_method, depth_selection = _render_inversion_options("interactive")
+    if use_mgca and not use_d18o and environment == fc.ENV_HYBRID:
+        st.warning("The hybrid source selects its cell by valid d18O, so in Mg/Ca-only mode the "
+                   "temperature cell still depends on d18O availability. The native source does not.")
+    if use_d18o:
+        inversion_method, depth_selection = _render_inversion_options("interactive")
+    else:
+        inversion_method, depth_selection = "depth_ordered", "none"
 
     if mode == "Advanced":
         render_advanced_mode(
@@ -606,44 +638,308 @@ def render_interactive_tab(catalog: "tuple[fc.EquationRecord, ...]") -> None:
         return
 
     calculate_clicked = st.button(
-        "Calculate calcification depth", type="primary", width="stretch",
+        "Calculate", type="primary", width="stretch",
     )
 
     if calculate_clicked:
-        dataset = _dataset_for(environment)
+        _run_interactive_calculation(
+            catalog, use_d18o=use_d18o, use_mgca=use_mgca, latitude=latitude, longitude=longitude,
+            d18o_c=d18o_c, eq_name=eq_name, species=species, d18o_corr=d18o_corr,
+            water_correction=water_correction, inversion_method=inversion_method,
+            depth_selection=depth_selection, environment=environment,
+            mgca_selection=mgca_selection,
+        )
+
+    _render_interactive_outputs()
+
+
+def _run_interactive_calculation(
+    catalog, *, use_d18o, use_mgca, latitude, longitude, d18o_c, eq_name, species, d18o_corr,
+    water_correction, inversion_method, depth_selection, environment, mgca_selection,
+) -> None:
+    """One click, up to two independent calculations. Each proxy stores its own result or
+    its own error; a failure or an empty result in one never hides the other."""
+    for key in ("interactive_result", "interactive_d18o_error", "interactive_mgca_result"):
+        st.session_state.pop(key, None)
+    st.session_state["interactive_modes"] = (use_d18o, use_mgca)
+    if not (use_d18o or use_mgca):
+        st.error("Select at least one proxy (d18O and/or Mg/Ca) before calculating.")
+        return
+
+    dataset = _dataset_for(environment)
+    result = None
+    if use_d18o:
         try:
             result = fc.estimate_calcification_depth(
-                dataset,
-                latitude,
-                longitude,
-                d18o_c,
-                equation=eq_name,
-                species=species.strip() or None,
-                catalog=catalog,
-                d18o_corr=d18o_corr,
-                water_correction=water_correction,
-                inversion_method=inversion_method,
-                depth_selection=depth_selection,
+                dataset, latitude, longitude, d18o_c,
+                equation=eq_name, species=species.strip() or None, catalog=catalog,
+                d18o_corr=d18o_corr, water_correction=water_correction,
+                inversion_method=inversion_method, depth_selection=depth_selection,
                 environment=environment,
             )
         except (*_EXPECTED_INPUT_ERRORS, FileNotFoundError) as exc:
-            st.session_state.pop("interactive_result", None)
-            st.error(f"Could not compute a calcification depth: {exc}")
+            st.session_state["interactive_d18o_error"] = f"Could not compute a calcification depth: {exc}"
+        else:
+            # Keep the computed result (and the pre-rendered export files) across
+            # Streamlit reruns, e.g. those triggered by a download button click,
+            # so that downloading never recomputes the scientific result.
+            fig = _plot_profiles(result)
+            try:
+                exports = _export_figure_bytes(fig)
+            finally:
+                plt.close(fig)
+            st.session_state["interactive_result"] = {"result": result, "exports": exports}
+
+    if use_mgca:
+        if mgca_selection is None or mgca_selection.get("error"):
+            msg = (mgca_selection or {}).get("error", "No Mg/Ca calibration selected.")
+            st.session_state["interactive_mgca_result"] = {"error": msg}
             return
-
-        # Keep the computed result (and the pre-rendered export files) across
-        # Streamlit reruns, e.g. those triggered by a download button click,
-        # so that downloading never recomputes the scientific result.
-        fig = _plot_profiles(result)
         try:
-            exports = _export_figure_bytes(fig)
-        finally:
-            plt.close(fig)
-        st.session_state["interactive_result"] = {"result": result, "exports": exports}
+            cal = mgca_selection["calibration"]
+            if result is not None:  # same profile as the d18O analysis
+                mres = fc.mgca.estimate_mgca_depth_from_profile(
+                    result.environmental_profile, mgca_selection["mgca"], cal)
+            else:
+                mres = fc.mgca.estimate_mgca_depth(
+                    dataset, latitude, longitude, mgca_selection["mgca"], cal, environment=environment)
+        except (*_EXPECTED_INPUT_ERRORS, FileNotFoundError) as exc:
+            st.session_state["interactive_mgca_result"] = {"error": f"Could not compute the Mg/Ca result: {exc}"}
+            return
+        st.session_state["interactive_mgca_result"] = {"result": mres}
 
-    stored = st.session_state.get("interactive_result")
-    if stored is not None:
-        _render_interactive_result(stored["result"], stored["exports"])
+
+def _fraction_label(fraction: "tuple[float, float]") -> str:
+    return f"{fraction[0]:g}-{fraction[1]:g} um"
+
+
+def _render_mgca_inputs() -> dict:
+    """Mg/Ca input block. Returns ``{"mgca", "calibration"}`` or ``{"error": ...}``."""
+    mg_catalog = _load_mgca_catalog()
+    with st.container(border=True):
+        st.markdown("**Mg/Ca**")
+        st.warning(
+            "The Mg/Ca calibration catalog is under scientific review. Depth search is a "
+            "prototype, enabled only for calibrations against a calcification temperature "
+            "inferred from d18O; the result is a temperature match on the profile, not a "
+            "validated calcification depth."
+        )
+        mgca_value = st.number_input(
+            "Mg/Ca [mmol/mol], measured", min_value=0.0, value=3.5, step=0.1, format="%.3f",
+            key="in_mgca",
+        )
+        taxa = sorted({c.taxon for c in mg_catalog})
+        taxon = st.selectbox(
+            "Taxon (as published in the catalog)", taxa,
+            index=taxa.index("G. ruber white") if "G. ruber white" in taxa else 0,
+            key="in_mgca_taxon",
+        )
+        fractions = sorted({(c.size_min_um, c.size_max_um) for c in mg_catalog
+                            if c.size_min_um is not None and c.size_max_um is not None})
+        unknown = "Not known"
+        fraction_choice = st.selectbox(
+            "Size fraction", [unknown] + [_fraction_label(f) for f in fractions],
+            key="in_mgca_fraction",
+            help="If known, only calibrations of exactly this fraction are offered. Calibrations "
+                 "published without a size fraction are never substituted.",
+        )
+        fraction = None if fraction_choice == unknown else fractions[
+            [_fraction_label(f) for f in fractions].index(fraction_choice)]
+        candidates = fc.mgca.select_mgca_calibrations(mg_catalog, taxon, fraction)
+        if not candidates:
+            available = sorted({c.size_label for c in mg_catalog if c.taxon == taxon})
+            msg = (f"No Mg/Ca calibration for {taxon} with size fraction {fraction_choice}. "
+                   f"Available for this taxon: {', '.join(available)}. No other calibration "
+                   f"(including multispecies) is substituted.")
+            st.error(msg)
+            return {"error": msg}
+        if fraction is None:
+            st.info(f"Size fraction not given: {len(candidates)} calibration(s) for {taxon}; "
+                    f"choose one explicitly below.")
+        by_id = {c.calibration_id: c for c in candidates}
+        cal_id = st.selectbox(
+            "Calibration", list(by_id), key=f"in_mgca_cal_{taxon}_{fraction_choice}",
+            format_func=lambda i: by_id[i].label,
+        )
+        cal = by_id[cal_id]
+        st.caption(f"Mg/Ca = {cal.b:g} * exp({cal.a:g} * T) | Mg/Ca in mmol/mol, T in degC | "
+                   f"thermal target: **{cal.target_label}** | {cal.fit_variant}")
+        if cal.depth_enabled:
+            st.caption("Depth search: enabled (prototype scope).")
+        else:
+            st.caption(f"Depth search: unavailable -- calibration targets {cal.target_label}; "
+                       f"only the temperature is reported.")
+        if cal.review_notes:
+            st.caption(f"Catalog notes: {cal.review_notes}")
+    return {"mgca": float(mgca_value), "calibration": cal}
+
+
+def _plot_mgca(res, depth_limits: "tuple[float, float] | None" = None) -> plt.Figure:
+    """T(z) with the estimated temperature and the compatible crossings/intervals."""
+    profile = res.environmental_profile
+    fig, ax = plt.subplots(figsize=(4.5, 5))
+    ax.plot(profile.temperature, profile.depth, marker="o", markersize=3, color="tab:orange",
+            label="Temperature profile (t_an)")
+    ax.axvline(res.temperature_c, color="tab:red", linestyle="--", linewidth=1.2,
+               label=f"Mg/Ca temperature ({res.temperature_c:.2f} degC)")
+    for i, z in enumerate(res.crossings):
+        ax.axhline(z, color="tab:green", linestyle=":", linewidth=1.3,
+                   label="Compatible depth" if i == 0 else None)
+        ax.plot(res.temperature_c, z, "o", color="tab:green", markersize=8, zorder=5)
+    for i, (z0, z1) in enumerate(res.flat_intervals):
+        ax.axhspan(z0, z1, color="tab:green", alpha=0.25,
+                   label="Compatible interval" if i == 0 else None)
+    if depth_limits is None:
+        ax.invert_yaxis()
+    else:
+        ax.set_ylim(depth_limits[0], depth_limits[1])  # (bottom=deepest, top=0)
+    ax.set_xlabel("Temperature (degC, t_an)")
+    ax.set_ylabel("Depth (m)")
+    ax.legend(fontsize=8, loc="best")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    return fig
+
+
+def _render_mgca_result(res, depth_limits: "tuple[float, float] | None" = None) -> None:
+    cal = res.calibration
+    st.markdown("### Results")
+    if not res.depth_enabled:
+        depth_display = "Unavailable"
+    elif res.solution_status == "unique":
+        depth_display = f"{res.estimated_depth:.1f} m"
+    elif res.solution_status == "no_temperature_profile":
+        depth_display = "Temperature profile unavailable"
+    elif res.solution_status == "none":
+        depth_display = "No crossing"
+    elif res.solution_status == "flat_interval":
+        depth_display = "Isothermal interval"
+    else:
+        depth_display = "Multiple solutions"
+    with st.container(border=True):
+        cols = st.columns(2)
+        cols[0].metric("Mg/Ca temperature [degC]", f"{res.temperature_c:.2f}")
+        cols[1].metric("Compatible depth [m]", depth_display)
+        st.caption(f"Thermal target of the calibration: **{cal.target_label}**")
+        rows = [
+            {"Field": "Mg/Ca measured [mmol/mol]", "Value": f"{res.mgca:.3f}"},
+            {"Field": "Calibration", "Value": cal.label},
+            {"Field": "Calibration id", "Value": cal.calibration_id},
+            {"Field": "Equation", "Value": f"Mg/Ca = {cal.b:g} * exp({cal.a:g} * T)"},
+            {"Field": "Depth search", "Value": "enabled (prototype scope)" if res.depth_enabled else res.depth_message},
+        ]
+        if res.depth_enabled:
+            rows += [
+                {"Field": "Solution status (numerical, not a validity statement)", "Value": res.solution_status},
+                {"Field": "Compatible depths [m]", "Value": "; ".join(f"{z:.1f}" for z in res.crossings) or "none"},
+                {"Field": "Isothermal intervals [m]", "Value": "; ".join(f"{a:.1f}-{b:.1f}" for a, b in res.flat_intervals) or "none"},
+            ]
+        p = res.environmental_profile
+        t_lat, t_lon, t_desc = fc.mgca.temperature_cell(p)
+        rows.append({"Field": "Temperature cell used (lat, lon)",
+                     "Value": f"{t_lat:.3f}, {t_lon:.3f} ({t_desc})"})
+        rows.append({"Field": "Environmental data status (data availability, not validity)",
+                     "Value": p.environment_status})
+        st.table(pd.DataFrame(rows).set_index("Field"))
+    for w in res.warnings:
+        st.warning(w)
+    if res.depth_enabled and res.solution_status == "multiple":
+        st.info("More than one depth matches the Mg/Ca temperature; none is chosen automatically.")
+    elif res.depth_enabled and res.solution_status == "no_temperature_profile":
+        st.warning(res.depth_message)
+    elif res.depth_enabled and res.solution_status == "none":
+        st.info("The Mg/Ca temperature is not reached anywhere in the valid part of the profile.")
+    st.markdown("### Profile")
+    fig = _plot_mgca(res, depth_limits)
+    try:
+        exports = _export_figure_bytes(fig)
+        st.pyplot(fig, width="content")
+    finally:
+        plt.close(fig)
+    stem = "foramcalcipy_mgca_" + _safe_filename_part(cal.calibration_id)
+    dl = st.columns(len(_FIGURE_EXPORT_FORMATS))
+    for col, (label, ext, mime, _k) in zip(dl, _FIGURE_EXPORT_FORMATS):
+        col.download_button(f"Download figure: {label}", data=exports[ext],
+                            file_name=f"{stem}.{ext}", mime=mime,
+                            key=f"download_mgca_figure_{ext}", width="stretch")
+
+
+def _shared_depth_limits(profile, *depth_groups) -> "tuple[float, float] | None":
+    """(deepest, 0): one depth scale for the plots of a run. Deepest = the shallower of the
+    local seabed (when known) and the deepest valid temperature level, but never above a
+    solution depth (``depth_groups``: iterables of solution depths in m)."""
+    import numpy as np
+
+    depth = np.asarray(profile.depth, dtype=float)
+    ok = np.isfinite(depth) & np.isfinite(np.asarray(profile.temperature, dtype=float))
+    if not ok.any():
+        return None
+    deepest = float(depth[ok].max())
+    b = getattr(profile, "bathymetry", None)
+    if b is not None and b.classification == "ocean" and b.bottom_depth_m and b.bottom_depth_m > 0:
+        deepest = min(deepest, float(b.bottom_depth_m))
+    extra = [float(z) for g in depth_groups for z in g if math.isfinite(float(z))]
+    deepest = max([deepest] + extra)
+    return (deepest * 1.03, 0.0)
+
+
+def _render_interactive_outputs() -> None:
+    modes = st.session_state.get("interactive_modes")
+    if modes is None:
+        return
+    use_d18o, use_mgca = modes
+    d18o_stored = st.session_state.get("interactive_result")
+    d18o_error = st.session_state.get("interactive_d18o_error")
+    mgca_stored = st.session_state.get("interactive_mgca_result")
+
+    d_res = d18o_stored["result"] if d18o_stored is not None else None
+    m_res = mgca_stored["result"] if mgca_stored and "result" in mgca_stored else None
+    limits = None
+    if use_mgca and m_res is not None:
+        extra = [list(m_res.crossings), [z for iv in m_res.flat_intervals for z in iv]]
+        if d_res is not None:
+            extra.append(list(d_res.crossings))
+            extra.append([z for iv in d_res.flat_intervals for z in iv])
+        limits = _shared_depth_limits(m_res.environmental_profile, *extra)
+
+    def _d18o_panel():
+        if d18o_error:
+            st.error(d18o_error)
+        elif d18o_stored is not None:
+            _render_interactive_result(d18o_stored["result"], d18o_stored["exports"], depth_limits=limits)
+
+    def _mgca_panel():
+        if mgca_stored is None:
+            return
+        if "error" in mgca_stored:
+            st.error(mgca_stored["error"])
+        else:
+            _render_mgca_result(mgca_stored["result"], depth_limits=limits)
+
+    if use_d18o and use_mgca:
+        prof = (d18o_stored["result"].environmental_profile if d18o_stored is not None
+                else (mgca_stored["result"].environmental_profile
+                      if mgca_stored and "result" in mgca_stored else None))
+        cell_txt = ""
+        if prof is not None:
+            t_lat, t_lon, _ = fc.mgca.temperature_cell(prof)
+            cell_txt = f" Shared temperature cell: lat {t_lat:.3f}, lon {t_lon:.3f}."
+            if prof.d18o_source is not None:
+                cell_txt += (f" d18O cell: lat {prof.d18o_source.cell_latitude:.3f}, "
+                             f"lon {prof.d18o_source.cell_longitude:.3f}.")
+        st.caption("Two independent results on the same temperature profile. They are not "
+                   "averaged or combined; compare them visually." + cell_txt)
+        left, right = st.columns(2)
+        with left:
+            st.markdown("## d18O")
+            _d18o_panel()
+        with right:
+            st.markdown("## Mg/Ca")
+            _mgca_panel()
+    elif use_d18o:
+        _d18o_panel()
+    elif use_mgca:
+        _mgca_panel()
 
 
 def _environment_rows(result: "fc.CalcificationDepthResult") -> "list[dict]":
@@ -692,6 +988,7 @@ def _environment_rows(result: "fc.CalcificationDepthResult") -> "list[dict]":
 
 def _render_interactive_result(
     result: "fc.CalcificationDepthResult", exports: "dict[str, bytes]",
+    depth_limits: "tuple[float, float] | None" = None,
 ) -> None:
     st.markdown("### Results")
     depth_display = (
@@ -744,7 +1041,7 @@ def _render_interactive_result(
             st.write(f"- {message}")
 
     st.markdown("### Profile")
-    fig = _plot_profiles(result)  # visualization only; no recomputation
+    fig = _plot_profiles(result, depth_limits)  # visualization only; no recomputation
     st.pyplot(fig)
     plt.close(fig)
 

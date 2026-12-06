@@ -55,6 +55,7 @@ from foramcalcipy.environment import (
     native_product_available,
 )
 from foramcalcipy import datasets
+from foramcalcipy import mgca
 from foramcalcipy.equations import (
     CatalogError,
     EquationNotFoundError,

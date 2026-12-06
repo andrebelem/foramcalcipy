@@ -963,6 +963,48 @@ Until that catalog extension is implemented:
 - preserve explicit ambiguity notes;
 - do not alter coefficients as part of bibliographic cleanup.
 
+## Mg/Ca calibration catalog
+
+Mg/Ca calibrations are kept in a separate catalog from the δ¹⁸O equations
+above:
+
+```
+src/foramcalcipy/catalog/foramcalcipy_mgca_equations.csv
+```
+
+- **Contents.** The initial catalog holds the 36 entries of Table 3 of
+  Anand et al. (2003): 25 calibrations from that study itself and 11 from other
+  works, included there for comparison (see the `source_role` column).
+- **One row per calibration.** A single taxon can appear in several rows,
+  depending on morphotype, size fraction or fitting method.
+- **Equation form.** The initial equations use `Mg/Ca = B × exp(A × T)`, with
+  Mg/Ca in mmol/mol and T in °C.
+- **Temperature target.** The `temperature_target` column identifies the
+  thermal reference the calibration was built against: calcification
+  temperature inferred from δ¹⁸O, SST, culture temperature, or a mixed
+  reference. This distinction guides how a Mg/Ca-derived temperature should be
+  interpreted when compared with a vertical profile.
+- **Status.** The initial catalog is under scientific review. It is read by
+  `foramcalcipy.mgca` and used by the single-calculation screen of the Streamlit
+  app (prototype): Mg/Ca is converted to temperature as
+  `T = ln(Mg/Ca / B) / A`, and a depth search on the T(z) profile is enabled only for
+  calibrations with `temperature_target = calcification_temperature_d18o`. For SST,
+  culture and mixed-reference calibrations only the temperature and its target are
+  shown. Batch processing and the Comparison screen do not use Mg/Ca yet.
+- **Cell selection (Mg/Ca-only mode).** With the native source
+  (`native_woa23_giss`), the temperature profile comes from the WOA23 0.25 degree box that
+  contains the requested point, selected by temperature alone: the availability of
+  seawater d18O is irrelevant, and a point whose GISS d18O box is empty
+  (`environment_status = no_d18o`) still gives an Mg/Ca result. This rule has two
+  exceptions. (1) At an exact box edge or corner shared by several WOA23 boxes, the
+  tie-break prefers the box with more levels having both temperature and d18O, so d18O
+  availability can still matter in that rare case. (2) The hybrid source
+  (`hybrid_v0.2.1`) selects its cell by valid d18O, so in Mg/Ca-only mode its temperature
+  cell still depends on d18O; the app warns about this. With both proxies active, the
+  d18O workflow selects the cells as before and Mg/Ca reuses the same profile; the screen
+  shows the temperature cell and the d18O cell. The hybrid mode has not yet been verified
+  visually (only the native source was exercised in the browser).
+
 ## Regenerating this page
 
 ```bash
